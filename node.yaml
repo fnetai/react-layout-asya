@@ -1,3 +1,4 @@
 name: react-layout-asya
 features:
   form: true
+  app_library_enabled: true

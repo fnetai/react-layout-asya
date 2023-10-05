@@ -4,7 +4,7 @@ targets:
     deploy:
       params:
         name: "@flownet/react-layout-asya"
-        version: 0.1.5
+        version: 0.1.6
     build:
-      id: d9bac24b-9d33-4e9c-b900-8bd7057675f3
-      ts: 1694985822724
+      id: c-1y5JZtMmOgv2jB4xzPCOeo
+      ts: 1696507294167
