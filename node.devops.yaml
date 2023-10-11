@@ -1,10 +1,6 @@
 targets:
   - name: npm
     enabled: true
-    deploy:
-      params:
-        name: "@flownet/react-layout-asya"
-        version: 0.1.6
-    build:
-      id: c-1y5JZtMmOgv2jB4xzPCOeo
-      ts: 1696507294167
+    params:
+      name: "@flownet/react-layout-asya"
+      version: 0.1.7

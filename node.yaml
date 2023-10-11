@@ -1,4 +1,5 @@
 name: react-layout-asya
+npm::name: "@flownet/react-layout-asya"
 features:
   form: true
-  app_library_enabled: true
+  cli: false
