@@ -1,4 +1,5 @@
-import * as React from 'react';
+import React from 'react';
+
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -6,7 +7,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import useLayout from "./useLayout";
 
 export default ({ children, ...props }) => {
-
+  
     const containerRef = React.useRef();
     const form = props.form || {};
     const {
