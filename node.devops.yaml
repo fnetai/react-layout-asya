@@ -3,4 +3,4 @@ targets:
     enabled: true
     params:
       name: "@flownet/react-layout-asya"
-      version: 0.1.7
+      version: 0.1.8
