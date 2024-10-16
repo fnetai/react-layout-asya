@@ -1,0 +1,126 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+type: object
+properties:
+  children:
+    description: Children elements to be rendered inside the form.
+  title:
+    type: string
+    description: Title of the form.
+  titleAlignSelf:
+    type: string
+    description: Alignment of the title within the form.
+  description:
+    type: string
+    description: Description text of the form.
+  descriptionAlignSelf:
+    type: string
+    description: Alignment of the description within the form.
+  progress:
+    type: number
+    description: Progress value, displayed as a linear progress bar.
+  progressAlignSelf:
+    type: string
+    description: Alignment of the progress bar within the form.
+  layout:
+    type: object
+    properties:
+      contentAlignSelf:
+        type: string
+        default: "stretch"
+        description: Alignment of the content within the layout.
+      contentFlexGrow:
+        type: number
+        description: Flex grow value for the content.
+      contentOverflow:
+        type: string
+        default: "visible"
+        description: Overflow behavior for the content.
+      containerJustifyContent:
+        type: string
+        default: "center"
+        description: Justification of the container's content.
+      containerAlignItems:
+        type: string
+        default: "flex-start"
+        description: Alignment of the container's items.
+      containerRowGap:
+        type: integer
+        default: 3
+        description: Row gap of the container's items.
+      containerColor:
+        type: string
+        default: "inherit"
+        description: Text color of the container.
+      containerBackgroundColor:
+        type: string
+        default: "inherit"
+        description: Background color of the container.
+      containerOverflow:
+        type: string
+        default: "visible"
+        description: Overflow behavior of the container.
+    description: Layout properties of the form and containers.
+  controls:
+    type: array
+    items:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Title of the control button.
+        focus:
+          type: boolean
+          description: Whether the button should be focused.
+        size:
+          type: string
+          description: Size of the button.
+        variant:
+          type: string
+          description: Variant style of the button.
+        color:
+          type: string
+          description: Color of the button.
+        action:
+          description: Action handler for the button click.
+    description: Control buttons configuration for the form.
+  controlsAlignSelf:
+    type: string
+    description: Alignment of the controls within the form.
+form:
+  type: object
+  description: Object providing access to modify various state values.
+  properties:
+    setTitle:
+      description: Function to set the form title.
+    setDescription:
+      description: Function to set the form description.
+    setProgress:
+      description: Function to set the form progress.
+    setControls:
+      description: Function to set the form controls.
+    setContainerJustifyContent:
+      description: Function to set the container justify content.
+    setContainerAlignItems:
+      description: Function to set the container align items.
+    setContainerRowGap:
+      description: Function to set the container row gap.
+    setContainerColor:
+      description: Function to set the container text color.
+    setContainerBackgroundColor:
+      description: Function to set the container background color.
+    setContainerOverflow:
+      description: Function to set the container overflow behavior.
+    setContentAlignSelf:
+      description: Function to set the content alignment.
+    setContentFlexGrow:
+      description: Function to set the content flex grow.
+    setContentOverflow:
+      description: Function to set the content overflow behavior.
+    setTitleAlignSelf:
+      description: Function to set the title alignment.
+    setDescriptionAlignSelf:
+      description: Function to set the description alignment.
+    setProgressAlignSelf:
+      description: Function to set the progress alignment.
+    setControlsAlignSelf:
+      description: Function to set the controls alignment.

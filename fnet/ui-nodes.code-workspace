@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "../../../node/react-app-state"
+		},
+		{
+			"path": "../../../node/react-app"
+		},
+		{
+			"path": ".."
+		}
+	],
+  "settings": {}
+}
