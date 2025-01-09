@@ -5,4 +5,6 @@ s::repo.url: https://gitlab.com/fnetai/react-layout-asya.git
 
 features:
   cli: false
-  iife: false
+  app: false
+
+  t::dev::app: true

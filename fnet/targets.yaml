@@ -1,11 +1,6 @@
 npm-publish:
   type: npm
   enabled: true
-  version: 0.1.11
+  version: 0.1.12
   params:
     name: "@flownet/react-layout-asya"
-  # - name: fnet-package
-  #   enabled: true
-  #   params:
-  #     name: "@flownet/react-layout-asya"
-  #     version: 0.1.10
