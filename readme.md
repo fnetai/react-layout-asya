@@ -1,20 +1,18 @@
-# @flownet/react-layout-asya
+# @fnet/react-layout-asya
 
-## Introduction
-
-@flownet/react-layout-asya is a React component designed to help developers manage and adjust the layout and presentation of UI elements based on the dimensions of the browser window or container. Its primary purpose is to provide a responsive layout that reacts to size changes, ensuring a proper arrangement and scaling of UI components.
+The **@fnet/react-layout-asya** library provides a straightforward solution for managing responsive layout components in your React applications. The library focuses on handling the layout's adaptability based on window size changes, making it easier to create user interfaces that are responsive and visually organized across different devices.
 
 ## How It Works
 
-The component makes use of the `useLayout` custom hook, which listens to window resize events and updates layout attributes accordingly. Depending on the dimensions, it determines whether the layout should be horizontal, vertical, or square and adjusts the font size and spacing to fit the current window size. This dynamic adjustment allows for a consistent user interface across different devices and screen sizes.
+The library uses a custom hook called `useLayout` that calculates and adjusts the layout parameters such as width, height, and aspect ratio of a reference container. It then determines and sets the layout type as horizontal, vertical, or square, based on the proportions. This automatically optimizes the position and size of the elements within the layout, such as titles, descriptions, progress bars, and customizable controls.
 
 ## Key Features
 
-- **Responsive Layout Detection**: Automatically adjusts the layout to horizontal, vertical, or square based on the container's dimensions.
-- **Dynamic Font Sizing**: Scales font size appropriately to ensure readability regardless of the device or window size.
-- **Configurable UI Elements**: Offers state management for titles, descriptions, progress indicators, and controls, allowing for flexible and customizable UI compositions.
-- **Customizable Styles**: Provides properties to adjust styling such as alignment, spacing, colors, and overflow for both container and child elements.
+- **Dynamic Resizing**: Automatically adjusts layout properties when the window size changes, ensuring your interface always looks well organized.
+- **Structured Layout**: Divides the layout into several key sections (title, description, progress, content, and controls) with customizable alignment and positioning.
+- **Customization Options**: Offers flexibility with properties like `contentAlignSelf`, `contentFlexGrow`, `containerJustifyContent`, and more, allowing for a high level of customization.
+- **Responsive Design**: Supports different layout types (horizontal, vertical, square) depending on the viewport's aspect ratio, enabling a responsive design approach.
 
 ## Conclusion
 
-@flownet/react-layout-asya offers a straightforward solution for building responsive web applications with React. By automatically adjusting layout and font sizing, it helps developers maintain a consistent and usable interface across various devices, enhancing the end-user experience without the need for manual adjustments.
+The **@fnet/react-layout-asya** library is a useful tool for developers needing a simple yet effective method to handle responsive layouts in React applications. It provides customizable and adaptive interface components that adjust effortlessly to varying display sizes, enhancing user experience without requiring extensive manual adjustments.
