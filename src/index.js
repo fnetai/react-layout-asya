@@ -11,6 +11,7 @@ export default ({ children, ...props }) => {
   const containerRef = React.useRef();
   const form = props.form || {};
   const {
+    ready,
     layout,
     level,
     area,
@@ -70,7 +71,7 @@ export default ({ children, ...props }) => {
     form.setDescriptionAlignSelf = value => setDescriptionAlignSelf(value);
     form.setProgressAlignSelf = value => setProgressAlignSelf(value);
     form.setControlsAlignSelf = value => setControlsAlignSelf(value);
-    
+
   }, []);
 
   const padding = React.useCallback((theme, side) => {
@@ -96,7 +97,7 @@ export default ({ children, ...props }) => {
   });
 
   return (
-    <Box ref={containerRef} className='.form-container'
+    ready && <Box ref={containerRef} className='.form-container'
       sx={{
         // backgroundColor: "gold",
         height: "100%",

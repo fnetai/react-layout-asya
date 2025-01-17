@@ -5,19 +5,17 @@ export default ({ containerRef }) => {
     const [dimensions, setDimensions] = useState({
         width: 0,
         height: 0,
-        widthMap: 0,
-        heightMap: 0,
         layout: '',
         level: 0,
         area: 0,
-        fontSize: 0
+        fontSize: 0,
+        ready: false
     });
     // Declare a function to handle window resize events
     function handleResize() {
         // Get the current window width and
-        const width = (containerRef.current || window.body).offsetWidth;
-        const height = (containerRef.current || window.body).offsetHeight;
-
+        const width = (containerRef.current || document.body).offsetWidth;
+        const height = (containerRef.current || document.body).offsetHeight;
 
         const step = Math.floor(Math.max(width, height) / 10);
         const widthCell = Math.floor((width / step) + 0.49);
@@ -60,12 +58,11 @@ export default ({ containerRef }) => {
         setDimensions({
             width,
             height,
-            widthCell,
-            heightCell,
             layout,
             level,
             area,
-            fontSize
+            fontSize,
+            ready: true
         });
     }
 

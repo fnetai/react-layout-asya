@@ -5,6 +5,18 @@ s::repo.url: https://gitlab.com/fnetai/react-layout-asya.git
 
 features:
   cli: false
-  app: false
 
-  t::dev::app: true
+  app:
+    extend: false
+
+  # terser: true
+  # s::rollup.output.app.terser: true
+
+  # analyzer: true
+  # s::rollup.output.app.analyzer: true
+
+  # visualizer: true
+  # s::rollup.output.app.visualizer: true
+
+
+  # t::dev::app: true
