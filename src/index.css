@@ -9,7 +9,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-
+  row-gap: var(--row-gap);
   padding: var(--padding-top) var(--padding-right) var(--padding-bottom)
     var(--padding-left);
 }
@@ -35,7 +35,11 @@
   -webkit-line-clamp: 5;
   line-clamp: 5;
   overflow: auto;
-  text-align: justify;
+  font-size: calc(var(--font-size) * 0.6) !important;
+}
+
+.asya-description-container p {
+  font-size: inherit !important;
 }
 
 .asya-children-container {
