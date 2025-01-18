@@ -207,7 +207,7 @@ export default ({ children, ...props }) => {
 
         {controls.length > 0 && (
           <div className="asya-controls-container" style={{ alignSelf: controlsAlignSelf }}>
-            <div style={{ display: "flex", justifyContent: controlsJustifyContent, gap: theme.spacing(1) }}>
+            <div style={{ display: "flex", justifyContent: controlsJustifyContent, gap: theme.spacing(2) }}>
               {controls.map((item, index) => (
                 <Button
                   key={index}

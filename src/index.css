@@ -10,7 +10,8 @@
   display: flex;
   flex-direction: column;
   row-gap: var(--row-gap);
-  padding: var(--padding-top) var(--padding-right) var(--padding-bottom) var(--padding-left);
+  padding: var(--padding-top) var(--padding-right) var(--padding-bottom)
+    var(--padding-left);
 }
 
 .asya-title-container {
@@ -52,4 +53,6 @@
   /* background-color: darkviolet !important; */
   width: 100%;
   order: 5;
+  box-sizing: border-box;
+  padding-top: calc(var(--spacing-unit) * 2);
 }
