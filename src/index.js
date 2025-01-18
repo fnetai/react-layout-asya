@@ -1,15 +1,19 @@
 import React from 'react';
 
-import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import LinearProgress from '@mui/material/LinearProgress';
+import { useTheme } from '@mui/material/styles';
 import useLayout from "./useLayout";
+
+import "./index.css";
 
 export default ({ children, ...props }) => {
 
   const containerRef = React.useRef();
-  const form = props.form || {};
+
+  const theme = useTheme();
+
   const {
     ready,
     layout,
@@ -17,6 +21,8 @@ export default ({ children, ...props }) => {
     area,
     fontSize
   } = useLayout({ containerRef });
+
+  const form = props.form || {};
 
   // order: 1
   const [title, setTitle] = React.useState(props.title?.value || props.title);
@@ -46,12 +52,6 @@ export default ({ children, ...props }) => {
   const [containerBackgroundColor, setContainerBackgroundColor] = React.useState(props.layout?.container?.backgroundColor || props.layout?.containerBackgroundColor || 'inherit');
   const [containerOverflow, setContainerOverflow] = React.useState(props.layout?.container?.overflow || props.layout?.containerOverflow || 'visible');
 
-  // console.log(containerColor,containerBackgroundColor);
-
-  // React.useEffect(() => {
-  //     // setDescription(`layout: ${layout} level: ${level} area: ${area} font:${fontSize}`);
-  // }, [layout, level, area, fontSize]);
-
   React.useEffect(() => {
     // form exports
     form.setTitle = value => setTitle(value);
@@ -71,7 +71,6 @@ export default ({ children, ...props }) => {
     form.setDescriptionAlignSelf = value => setDescriptionAlignSelf(value);
     form.setProgressAlignSelf = value => setProgressAlignSelf(value);
     form.setControlsAlignSelf = value => setControlsAlignSelf(value);
-
   }, []);
 
   const padding = React.useCallback((theme, side) => {
@@ -97,80 +96,64 @@ export default ({ children, ...props }) => {
   });
 
   return (
-    ready && <Box ref={containerRef} className='.form-container'
-      sx={{
-        // backgroundColor: "gold",
-        height: "100%",
-        position: "relative",
+    ready && <div ref={containerRef} className='asya-container'
+
+      style={{
+        "--spacing-unit": `${theme.spacing(1)}`,
+        "--padding-left": `${padding(theme, 'left')}`,
+        "--padding-right": `${padding(theme, 'right')}`,
+        "--padding-top": `${padding(theme, 'top')}`,
+        "--padding-bottom": `${padding(theme, 'bottom')}`,
+        "rowGap": `${theme.spacing(containerRowGap)}`,
+        "overflow": containerOverflow,
+        "backgroundColor": containerBackgroundColor,
+        "color": containerColor,
+        "alignItems": containerAlignItems,
+        "justifyContent": containerJustifyContent
+      }}
+    >
+      {/* {<Box sx={{
+        backgroundColor: "bisque",
+        position: "absolute",
         boxSizing: "border-box",
-
-        paddingLeft: (theme) => padding(theme, 'left'),
-        paddingRight: (theme) => padding(theme, 'right'),
-
-        paddingTop: (theme) => padding(theme, 'top'),
-        paddingBottom: (theme) => padding(theme, 'bottom'),
-
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: containerJustifyContent,
-        alignItems: containerAlignItems,
-        rowGap: (theme) => theme.spacing(containerRowGap),
-        color: containerColor,
-        backgroundColor: containerBackgroundColor,
-        overflow: containerOverflow,
-        // columnGap: (theme) => theme.spacing(30)
-      }}>
-
-      {/* <Box sx={{
-                backgroundColor: "bisque",
-                position: "absolute",
-                boxSizing: "border-box",
-                right: 0,
-                top: 0,
-                height: (theme) => '100%',
-                width: (theme) => theme.spacing(32),
-                boxShadow: 2,
-                opacity: 0.9,
-                filter: 'blur(1px)',
-                zIndex: 1
-            }} /> */}
-
-      {/* <Box sx={{
-                position: "absolute",
-                right: 0,
-                bottom: 0,
-                width: (theme) => '100%',
-                height: (theme) => theme.spacing(16),
-            }} /> */}
+        right: 0,
+        top: 0,
+        height: (theme) => '100%',
+        width: (theme) => theme.spacing(32),
+        boxShadow: 2,
+        opacity: 0.9,
+        filter: 'blur(1px)',
+        zIndex: 1
+      }} />} */}
 
       {title &&
-        <Box className={'.form-title-container'} sx={{ order: 1, alignSelf: titleAlignSelf }}>
+        <div className={'asya-title-container'} style={{ alignSelf: titleAlignSelf }}>
           {/* <Typography sx={{ fontSize: "calc(1.6vh + 1.6vw)" }}>{title}</Typography> */}
           <Typography sx={{ fontSize: theme => `${fontSize}px` }}>{title}</Typography>
-        </Box>
-      }
-
-      {description &&
-        <Box className={'.form-description-container'} sx={{ order: 2, alignSelf: descriptionAlignSelf }}>
-          <Typography sx={{ fontSize: theme => `${fontSize * 0.7}px` }}>{description}</Typography>
-        </Box>
+        </div>
       }
 
       {progress &&
-        <Box className={'.form-progress-container'} sx={{ order: 3, alignSelf: progressAlignSelf, minWidth: "180px" }}>
+        <div className={'asya-progress-container'} style={{ alignSelf: progressAlignSelf }}>
           <LinearProgress />
-        </Box>
+        </div>
+      }
+
+      {description &&
+        <div className={'asya-description-container'} style={{ alignSelf: descriptionAlignSelf }}>
+          <Typography sx={{ fontSize: theme => `${fontSize * 0.7}px` }}>{description}</Typography>
+        </div>
       }
 
       {children &&
-        <Box className={'.form-children-container'} sx={{ order: 4, alignSelf: contentAlignSelf, flexGrow: contentFlexGrow, overflow: contentOverflow }}>
+        <div className={'asya-children-container'} style={{ alignSelf: contentAlignSelf, flexGrow: contentFlexGrow, overflow: contentOverflow }}>
           {children}
-        </Box>
+        </div>
       }
 
       {controls &&
-        <Box className={'.form-controls-container'} sx={{ order: 5, alignSelf: controlsAlignSelf }}>
-          <Box sx={{ display: "flex", justifyContent: "flex-start", gap: 1 }}>
+        <div className={'asya-controls-container'} style={{ alignSelf: controlsAlignSelf }}>
+          <div style={{ display: "flex", justifyContent: "flex-start", gap: theme.spacing(1) }}>
             {controls.map((item, index) =>
               <Button
                 key={index}
@@ -180,14 +163,13 @@ export default ({ children, ...props }) => {
                 variant={item.variant || "contained"}
                 color={item.color || "primary"}
                 onClick={item.action || props.actionClick}
-              // sx={{ fontSize: theme => `${fontSize * 0.2}px` }}
               >
                 {item.title || "OK"}
               </Button>
             )}
-          </Box>
-        </Box>
+          </div>
+        </div>
       }
-    </Box>
+    </div>
   );
 }

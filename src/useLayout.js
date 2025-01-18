@@ -52,7 +52,7 @@ export default ({ containerRef }) => {
 
         const area = Number.parseFloat((widthCols * heightRows).toFixed(1));
 
-        const fontSize = Number.parseInt((Math.min(width, height) / 18).toFixed(1));
+        const fontSize = Number.parseInt((Math.min(width, height) / 14).toFixed(1));
 
         // Update the dimensions state variable with the current window width, height, resolution, aspect ratio, platform, and device category
         setDimensions({
