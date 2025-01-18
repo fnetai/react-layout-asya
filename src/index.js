@@ -22,27 +22,37 @@ export default ({ children, ...props }) => {
   const [title, setTitle] = React.useState(props.title?.value || props.title);
   const [titleAlignSelf, setTitleAlignSelf] = React.useState(props.title?.alignSelf || props.titleAlignSelf);
 
-  const [description, setDescription] = React.useState(props.description?.value || props.description);
-  const [descriptionAlignSelf, setDescriptionAlignSelf] = React.useState(props.description?.alignSelf || props.descriptionAlignSelf);
-
+  // Progress properties
   const [progress, setProgress] = React.useState(props.progress?.value || props.progress);
   const [progressAlignSelf, setProgressAlignSelf] = React.useState(props.progress?.alignSelf || props.progressAlignSelf);
 
+  // Description properties
+  const [description, setDescription] = React.useState(props.description?.value || props.description);
+  const [descriptionAlignSelf, setDescriptionAlignSelf] = React.useState(props.description?.alignSelf || props.descriptionAlignSelf);
+
+  // Content layout properties
   const [contentAlignSelf, setContentAlignSelf] = React.useState(
-    props.layout?.content?.alignSelf || props.layout?.contentAlignSelf || 'stretch'
-  );
-  const [contentFlexGrow, setContentFlexGrow] = React.useState(
-    props.layout?.content?.flexGrow || props.layout?.contentFlexGrow || undefined
-  );
-  const [contentOverflow, setContentOverflow] = React.useState(
-    props.layout?.content?.overflow || props.layout?.contentOverflow || 'visible'
+    props.layout?.content?.alignSelf || props.layout?.contentAlignSelf || props.contentAlignSelf || 'stretch'
   );
 
+  const [contentFlexGrow, setContentFlexGrow] = React.useState(
+    props.layout?.content?.flexGrow || props.layout?.contentFlexGrow || props.contentFlexGrow || undefined
+  );
+
+  const [contentOverflow, setContentOverflow] = React.useState(
+    props.layout?.content?.overflow || props.layout?.contentOverflow || props.contentOverflow || 'visible'
+  );
+
+  // Controls properties
   const [controls, setControls] = React.useState(props.controls || []);
   const [controlsAlignSelf, setControlsAlignSelf] = React.useState(
     props.controls?.alignSelf || props.controlsAlignSelf
   );
 
+  const [controlsJustifyContent, setControlsJustifyContent] = React.useState(props.controls?.justifyContent || props.controlsJustifyContent || 'flex-start');
+  // const [controlsAlignItems, setControlsAlignItems] = React.useState(props.controls?.alignItems || props.controlsAlignItems || 'center');
+
+  // Container properties
   const [containerJustifyContent, setContainerJustifyContent] = React.useState(
     props.layout?.container?.justifyContent || props.layout?.containerJustifyContent || 'center'
   );
@@ -50,7 +60,7 @@ export default ({ children, ...props }) => {
     props.layout?.container?.alignItems || props.layout?.containerAlignItems || 'flex-start'
   );
   const [containerRowGap, setContainerRowGap] = React.useState(
-    props.layout?.container?.rowGap || props.layout?.containerRowGap || 3
+    props.layout?.container?.rowGap || props.layout?.containerRowGap || 1
   );
   const [containerColor, setContainerColor] = React.useState(
     props.layout?.container?.color || props.layout?.containerColor || theme.palette.text.primary
@@ -91,6 +101,7 @@ export default ({ children, ...props }) => {
       "--padding-top": calculatePadding('top'),
       "--padding-bottom": calculatePadding('bottom'),
       "--font-size": `${fontSize}px`,
+      "--font-family": theme.typography.fontFamily,
       "--area": area,
       "--level": level,
       "--layout": layout,
@@ -102,7 +113,7 @@ export default ({ children, ...props }) => {
       "--background-paper": theme.palette.background.paper,
       "--border-radius": `${theme.shape.borderRadius}px`,
       "--box-shadow": theme.shadows[1],
-      "--row-gap": theme.spacing(containerRowGap),      
+      "--row-gap": theme.spacing(containerRowGap),
     }),
     [theme, calculatePadding, fontSize, area, level, layout, containerRowGap]
   );
@@ -196,7 +207,7 @@ export default ({ children, ...props }) => {
 
         {controls.length > 0 && (
           <div className="asya-controls-container" style={{ alignSelf: controlsAlignSelf }}>
-            <div style={{ display: "flex", justifyContent: "flex-start", gap: theme.spacing(1) }}>
+            <div style={{ display: "flex", justifyContent: controlsJustifyContent, gap: theme.spacing(1) }}>
               {controls.map((item, index) => (
                 <Button
                   key={index}
