@@ -6,14 +6,14 @@ import LinearProgress from '@mui/material/LinearProgress';
 import { useTheme } from '@mui/material/styles';
 import useLayout from "./useLayout";
 
-import "./index.css";
+import "./index.scss";
 
 export default ({ children, ...props }) => {
   const containerRef = React.useRef();
   const theme = useTheme();
 
   // Custom hook for layout calculations
-  const { ready, layout, level, area, fontSize } = useLayout({ containerRef });
+  const { ready, layout, level, area } = useLayout({ containerRef });
 
   // A form object to expose methods for controlling the component externally
   const form = props.form || {};
@@ -100,7 +100,6 @@ export default ({ children, ...props }) => {
       "--padding-right": calculatePadding('right'),
       "--padding-top": calculatePadding('top'),
       "--padding-bottom": calculatePadding('bottom'),
-      "--font-size": `${fontSize}px`,
       "--font-family": theme.typography.fontFamily,
       "--area": area,
       "--level": level,
@@ -115,7 +114,7 @@ export default ({ children, ...props }) => {
       "--box-shadow": theme.shadows[1],
       "--row-gap": theme.spacing(containerRowGap),
     }),
-    [theme, calculatePadding, fontSize, area, level, layout, containerRowGap]
+    [theme, calculatePadding, area, level, layout, containerRowGap]
   );
 
   // Export methods via the form object
@@ -176,7 +175,7 @@ export default ({ children, ...props }) => {
       >
         {title && (
           <div className="asya-title-container" style={{ alignSelf: titleAlignSelf }}>
-            <Typography sx={{ fontSize: `${fontSize}px` }}>{title}</Typography>
+            <Typography sx={{ fontSize: "2.5rem" }} >{title}</Typography>
           </div>
         )}
 
@@ -188,7 +187,7 @@ export default ({ children, ...props }) => {
 
         {description && (
           <div className="asya-description-container" style={{ alignSelf: descriptionAlignSelf }}>
-            <Typography>{description}</Typography>
+            <Typography sx={{ fontSize: "1.5rem" }}>{description}</Typography>
           </div>
         )}
 
