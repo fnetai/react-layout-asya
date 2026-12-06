@@ -76,7 +76,7 @@ queries:
 
 # `@fnet/react-layout-asya`
 
-The reference for `@fnet/react-layout-asya` 0.2.3, built with the Flownet CLI after 1.28.0 and
+The reference for `@fnet/react-layout-asya` 0.2.4, built with the Flownet CLI after 1.28.0 and
 run with React 18.3. The statements about what is drawn are tests in `tests/frame.test.mjs`; the
 sizes were measured in Chrome at six screen sizes.
 
@@ -351,6 +351,15 @@ What changes with the room:
 - The padding is never less than the safe areas of the device (`env(safe-area-inset-*)`),
   so nothing is under a notch or the bar at the bottom of a phone.
 - A screen arrives with a short fade and rise. A reader who asked for less motion gets none.
+
+## A frame inside a frame
+
+A piece of flow can be mounted in the content of a screen (see `Mount` in the reference of
+`@fnet/react-app`). Its screens are frames too, so there is a frame inside a frame. The outer
+one has the room, the background and the scrolling. The inner one is content: it keeps its
+title, its words, its content and its buttons, and has no background, no padding, no height
+and no scrolling of its own. Its sizes follow its own width, which is the width of the
+content of the outer frame.
 
 ## Height
 
