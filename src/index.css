@@ -144,6 +144,153 @@
   font-size: var(--asya-body);
 }
 
+/*
+ * What a content is made of.
+ *
+ * A form is the frame with one thing in it, and most things are one of these two: a field
+ * to type in, or a list to pick from. They are drawn here, once, from the same properties
+ * as the frame, so that forms made by different people look like one form. A form puts the
+ * class on its own element; there is nothing to import beside the frame.
+ */
+
+/* A field to type in: input or textarea. A line under the text, in the accent when it is typed in. */
+.asya-field {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0.5rem 0;
+  border: 0;
+  border-block-end: 2px solid var(--asya-line);
+  border-radius: 0;
+  outline: none;
+
+  background: transparent;
+  color: inherit;
+  caret-color: var(--asya-accent);
+
+  font: inherit;
+  /* What is typed is a little larger than what is read, and never under 16px: below that a
+     phone zooms the page in when the field is touched. */
+  font-size: var(--asya-answer, clamp(1.125rem, 1rem + 0.9cqi, 1.5rem));
+  line-height: 1.35;
+
+  transition: border-color 150ms ease;
+}
+
+.asya-field::placeholder {
+  color: var(--asya-ink-soft);
+  opacity: 0.65;
+}
+
+.asya-field:focus {
+  border-block-end-color: var(--asya-accent);
+}
+
+.asya-field[aria-invalid="true"] {
+  border-block-end-color: var(--asya-danger);
+}
+
+.asya-field:disabled {
+  opacity: 0.5;
+}
+
+/* A field with lines grows with what is typed, up to a part of the screen. */
+textarea.asya-field {
+  resize: none;
+  field-sizing: content;
+  min-block-size: 3.2em;
+  max-block-size: 40svh;
+}
+
+/* A list to pick from. Each option is as high as a finger needs and takes the whole line. */
+.asya-options {
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.asya-option {
+  appearance: none;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  margin: 0;
+  padding: 0.625rem 1rem;
+  border: 0;
+  border-radius: var(--asya-radius);
+
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  background: var(--asya-quiet);
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px transparent;
+
+  font: inherit;
+  text-align: start;
+
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+
+/* The option that is picked: said to a screen reader by aria-checked or aria-pressed, and
+   drawn from the same attribute, so the two cannot disagree. */
+.asya-option[aria-checked="true"],
+.asya-option[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--asya-accent) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--asya-accent);
+}
+
+.asya-option:active {
+  transform: scale(0.99);
+}
+
+.asya-option:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--asya-accent) 50%, transparent);
+  outline-offset: 2px;
+}
+
+.asya-option:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The key that picks an option at a desk (A, B, C ...): a small box before its words. */
+.asya-key {
+  flex: none;
+  min-inline-size: 1.5rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.375rem;
+  box-shadow: inset 0 0 0 1.5px var(--asya-line);
+  font-size: var(--asya-small);
+  font-weight: 600;
+  text-align: center;
+  color: var(--asya-ink-soft);
+}
+
+.asya-option[aria-checked="true"] .asya-key,
+.asya-option[aria-pressed="true"] .asya-key {
+  background: var(--asya-accent);
+  box-shadow: none;
+  color: var(--asya-on-accent);
+}
+
+/* A small line of words: a label over a field, a note under it. */
+.asya-label {
+  display: block;
+  margin: 0 0 0.25rem;
+  font-size: var(--asya-small);
+  font-weight: 600;
+  color: var(--asya-ink-soft);
+}
+
 /* What is said when an answer cannot go: under the content, in the colour that warns. */
 .asya-message {
   margin: calc(var(--asya-gap) * -0.4) 0 0;

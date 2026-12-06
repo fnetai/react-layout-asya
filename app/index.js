@@ -9,32 +9,7 @@ import Layout from "../src";
 //   long      more text than fits: the screen scrolls
 //   busy      something is going on
 //   steps     how far, as a number, changed by the buttons through the form object
-const field = {
-  font: "inherit",
-  fontSize: "max(1rem, 1.25em)",
-  width: "100%",
-  padding: "0.5rem 0",
-  border: 0,
-  borderBottom: "2px solid var(--asya-line)",
-  borderRadius: 0,
-  background: "transparent",
-  color: "inherit",
-  outline: "none"
-};
-
-const option = {
-  font: "inherit",
-  textAlign: "left",
-  width: "100%",
-  minHeight: "3rem",
-  padding: "0.75rem 1rem",
-  marginBottom: "0.5rem",
-  border: 0,
-  borderRadius: "var(--asya-radius)",
-  background: "var(--asya-quiet)",
-  color: "inherit",
-  cursor: "pointer"
-};
+//   lines     a field with lines: Enter is a new line, Ctrl or Cmd with Enter sends
 
 const shows = {
   welcome: () => (
@@ -56,23 +31,49 @@ const shows = {
         actionAnswer={setSent}
         controls={[{ title: "OK" }, { title: "Back" }]}
       >
-        <input style={field} placeholder="Type your answer here" autoComplete="given-name"
+        <input className="asya-field" placeholder="Type your answer here" autoComplete="given-name"
           value={value} onChange={(event) => setValue(event.target.value)} />
       </Layout>
     );
   },
 
-  choice: () => (
-    <Layout
-      title="How did you hear about us?"
-      progress={0.4}
-      controls={[{ title: "Next" }, { title: "Skip", variant: "text" }]}
-    >
-      {["A friend told me", "I searched for it", "I saw it in a shop", "Something else"].map(text => (
-        <button key={text} type="button" style={option}>{text}</button>
-      ))}
-    </Layout>
-  ),
+  choice: () => {
+    const [value, setValue] = React.useState(null);
+    const options = ["A friend told me", "I searched for it", "I saw it in a shop", "Something else"];
+    return (
+      <Layout
+        title="How did you hear about us?"
+        progress={0.4}
+        answer={{ value, required: true, hint: false }}
+        controls={[{ title: "Next" }, { title: "Skip", variant: "text" }]}
+      >
+        <div className="asya-options" role="radiogroup">
+          {options.map((text, index) => (
+            <button key={text} type="button" role="radio" className="asya-option"
+              aria-checked={value === text} onClick={() => setValue(text)}>
+              <span className="asya-key">{String.fromCharCode(65 + index)}</span>
+              {text}
+            </button>
+          ))}
+        </div>
+      </Layout>
+    );
+  },
+
+  lines: () => {
+    const [value, setValue] = React.useState("");
+    return (
+      <Layout
+        title="What could we do better?"
+        description="As much or as little as you like."
+        answer={{ value, multiline: true }}
+      >
+        <label className="asya-label" htmlFor="more">Your words</label>
+        <textarea id="more" className="asya-field" placeholder="Type here" value={value}
+          onChange={(event) => setValue(event.target.value)} />
+      </Layout>
+    );
+  },
 
   long: () => (
     <Layout
