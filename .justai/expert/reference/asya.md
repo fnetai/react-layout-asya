@@ -76,7 +76,7 @@ queries:
 
 # `@fnet/react-layout-asya`
 
-The reference for `@fnet/react-layout-asya` 0.2.4, built with the Flownet CLI after 1.28.0 and
+The reference for `@fnet/react-layout-asya` 0.2.5, built with the Flownet CLI after 1.28.0 and
 run with React 18.3. The statements about what is drawn are tests in `tests/frame.test.mjs`; the
 sizes were measured in Chrome at six screen sizes.
 
@@ -227,6 +227,11 @@ What the frame does with it:
   content has the focus, so the person can type at once, and beside the buttons it says
   `press Enter ↵`. On a touch screen nothing is focused: the keyboard would cover the
   question before it was read.
+- **The focus is not taken from a field the person is in.** With several frames on one
+  screen (pieces of flow side by side), a frame that appears while the keyboard is in the
+  content of another frame leaves it there: the first one that asks keeps the keyboard, and
+  a frame that only says something does not pull it to its button. (From 0.2.5; until then
+  the frame that appeared last took the focus.)
 
 `isEmpty(value)` is exported, for a form that wants the same meaning of empty.
 
