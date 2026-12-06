@@ -29,6 +29,8 @@ import Layout from '@fnet/react-layout-asya';
   words go left and the answer right.
 - **The look is custom properties**: `--asya-accent`, `--asya-bg`, `--asya-ink` and the rest.
   Dark follows the reader. Safe areas and reduced motion are respected.
+- **A field and a list of options come with it** (`asya-field`, `asya-option`), so a form
+  puts a class on its element and writes no CSS.
 - Plain elements and one style sheet. No Material UI.
 
 In a Flownet flow a form is this frame with one thing in it; `@fnet/form-dialog` is the frame

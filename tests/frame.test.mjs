@@ -356,3 +356,17 @@ test('isEmpty: nothing, spaces and an empty list are no answer; 0 and false are'
   assert.deepEqual([undefined, null, '', '  ', []].map(isEmpty), [true, true, true, true, true]);
   assert.deepEqual([0, false, 'a', [0], {}].map(isEmpty), [false, false, false, false, false]);
 });
+
+test('the parts a content is made of come with the frame: a field, options, a key, a label', () => {
+  const css = [...document.querySelectorAll('style')].map(style => style.textContent).join('\n');
+
+  for (const name of ['.asya-field', '.asya-options', '.asya-option', '.asya-key', '.asya-label']) {
+    assert.ok(css.includes(name), name);
+  }
+
+  // what is typed is never under 16px (1rem), or a phone zooms in when the field is touched
+  assert.match(css, /\.asya-field\s*\{[^}]*font-size:\s*var\(--asya-answer,\s*clamp\(1\.125rem/);
+  // the picked option is drawn from the attribute a screen reader hears
+  assert.match(css, /\.asya-option\[aria-checked=["']?true["']?\]/);
+  assert.match(css, /\.asya-option\s*\{[^}]*min-block-size:\s*3rem/);
+});

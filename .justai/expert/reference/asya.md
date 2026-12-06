@@ -36,6 +36,8 @@ queries:
   - "How do I make an answer required in a form?"
   - "How do I validate what was typed in a form?"
   - "Does Enter send a form?"
+  - "How do I style a text field in a form of my own?"
+  - "How do I draw a list of options in a form?"
 
   # Noun/keyword phrases
   - "@fnet/react-layout-asya"
@@ -53,6 +55,7 @@ queries:
   - "answer value required validate"
   - "actionAnswer"
   - "press Enter hint"
+  - "asya-field asya-option asya-options asya-key asya-label"
 
   # Imperative/task forms
   - "Lay out one screen of a form"
@@ -73,7 +76,7 @@ queries:
 
 # `@fnet/react-layout-asya`
 
-The reference for `@fnet/react-layout-asya` 0.2.2, built with the Flownet CLI after 1.28.0 and
+The reference for `@fnet/react-layout-asya` 0.2.3, built with the Flownet CLI after 1.28.0 and
 run with React 18.3. The statements about what is drawn are tests in `tests/frame.test.mjs`; the
 sizes were measured in Chrome at six screen sizes.
 
@@ -291,6 +294,36 @@ screen. `transparent` lets what is behind the frame show, a picture for instance
 `var(--asya-quiet)` for a surface, `var(--asya-accent)` for what is chosen. Then a form made
 by someone else looks like the others and follows the same theme.
 
+## What a content is made of
+
+Most contents are one of two things: a field to type in, or a list to pick from. The style
+sheet of the frame draws both, so a form puts a class on its own element and writes no CSS:
+
+```jsx
+<input className="asya-field" placeholder="Type your answer here" />
+
+<textarea className="asya-field" />
+
+<div className="asya-options" role="radiogroup">
+  <button type="button" role="radio" className="asya-option" aria-checked={picked === 'a'}>
+    <span className="asya-key">A</span>
+    A friend told me
+  </button>
+</div>
+
+<label className="asya-label" htmlFor="more">Your words</label>
+```
+
+| Class | On | Draws |
+| --- | --- | --- |
+| `asya-field` | `input`, `textarea` | a line under the text, in the accent while it is typed in, in the warning colour with `aria-invalid="true"`. What is typed is from 18px to 24px (`--asya-answer`), never under 16px: below that a phone zooms the page in when the field is touched. A `textarea` grows with what is typed, up to 40% of the screen |
+| `asya-options` | the element around the options | a column with a gap |
+| `asya-option` | a `button` | a row at least 48 points high. The one with `aria-checked="true"` or `aria-pressed="true"` is drawn as picked: the look comes from the attribute a screen reader hears, so the two cannot disagree |
+| `asya-key` | a `span` in an option | the key that picks it at a desk (A, B, C), in a small box |
+| `asya-label` | a `label`, a `p` | a small line of words over a field or under it |
+
+The classes carry no behaviour: which option is picked, and what a key does, is the form's.
+
 ## Sizes, measured
 
 With a root size of 16px, in Chrome:
@@ -376,4 +409,4 @@ until it asks for `^0.2`. The props are the same; what a form has to look at whe
 | Command | Does |
 | --- | --- |
 | `fnode build`, then `frun test` | `tests/frame.test.mjs` on the built package: screens drawn into a DOM, questions typed into and sent |
-| `frun look` | builds the demo page (`app/index.js`) and serves it. `/sizes.html` shows it at six screen sizes at once; `?show=welcome`, `question`, `choice`, `long`, `busy`, `steps` picks the screen |
+| `frun look` | builds the demo page (`app/index.js`) and serves it. `/sizes.html` shows it at six screen sizes at once; `?show=welcome`, `question`, `choice`, `lines`, `long`, `busy`, `steps` picks the screen |
