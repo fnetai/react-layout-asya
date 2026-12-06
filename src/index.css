@@ -144,6 +144,28 @@
   font-size: var(--asya-body);
 }
 
+/* What is said when an answer cannot go: under the content, in the colour that warns. */
+.asya-message {
+  margin: calc(var(--asya-gap) * -0.4) 0 0;
+  font-size: var(--asya-body);
+  font-weight: 500;
+  color: var(--asya-danger);
+}
+
+/* That Enter sends: beside the buttons, and only where there is a keyboard to press it on. */
+.asya-hint {
+  display: none;
+  align-self: center;
+  font-size: var(--asya-small);
+  color: var(--asya-ink-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .asya-hint {
+    display: inline;
+  }
+}
+
 /* Progress: a thin line. With a number it shows how far; without one, that something is going on. */
 .asya-progress {
   inline-size: 100%;

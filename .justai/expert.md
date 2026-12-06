@@ -35,14 +35,14 @@ what a form should not decide again: the size of the words, the room around them
 buttons are, and what changes on a phone held sideways, a tablet or a desk. The forms of
 Flownet (`@fnet/form-*`) are this frame with one thing in it.
 
-The documents describe `@fnet/react-layout-asya` 0.2.1, built with the Flownet CLI 1.28.0 and
-run with React 18.3.
+The documents describe `@fnet/react-layout-asya` 0.2.2, built with the Flownet CLI after 1.28.0
+and run with React 18.3.
 
 ## Documents
 
 | Document | Holds |
 | --- | --- |
-| `expert/reference/asya.md` | the reference: what the frame is for, its three rules, the parts of a screen, the props, buttons, progress, the form object, the custom properties that set the look, the sizes measured at six screens, height and the viewport, what changed from 0.1, limits |
+| `expert/reference/asya.md` | the reference: what the frame is for, its three rules, the parts of a screen, the props, buttons, a screen that asks (the answer, required, validate, Enter), progress, the form object, the custom properties that set the look, the sizes measured at six screens, height and the viewport, what changed from 0.1, limits |
 
 ## Sources
 

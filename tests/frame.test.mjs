@@ -185,3 +185,174 @@ test('the rules of the style sheet: the root size is the reader\'s, text is in r
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /safe-area-inset-bottom/);
 });
+
+// ── A screen that asks ──────────────────────────────────────────────────────────────────────
+
+const key = (element, name, more = {}) => act(async () => {
+  element.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more }));
+});
+
+// A question as a form writes it: the frame, told what the answer is, around a field.
+const Question = ({ start = '', field = 'input', ...props }) => {
+  const [value, setValue] = React.useState(start);
+  return h(Layout, { ...props, answer: { ...props.answer, value } },
+    h(field, { id: 'field', value, onChange: (event) => setValue(event.target.value) }));
+};
+
+const type = (text) => act(async () => {
+  const field = q('#field');
+  const proto = field.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(field, text);
+  field.dispatchEvent(new window.Event('input', { bubbles: true }));
+});
+
+test('a question has a way to send it, also when no button was written', async () => {
+  const screen = await draw(h(Question, { title: 'Name?' }));
+  assert.deepEqual(all('.asya-button').map(button => [button.textContent, button.dataset.kind]), [['OK', 'primary']]);
+  assert.equal(q('.asya-hint').textContent, 'press Enter ↵');
+  await screen.remove();
+});
+
+test('the next step sends the answer: actionAnswer gets the value', async () => {
+  const answers = [];
+  const screen = await draw(h(Question, { title: 'Name?', actionAnswer: (value) => answers.push(value), actionClick: () => answers.push('clicked') }));
+
+  await type('Ada');
+  await click(q('.asya-button'));
+  assert.deepEqual(answers, ['Ada']);
+
+  await screen.remove();
+});
+
+test('Enter in the field sends, as the button does', async () => {
+  const answers = [];
+  const screen = await draw(h(Question, { title: 'Name?', actionAnswer: (value) => answers.push(value) }));
+
+  await type('Grace');
+  await key(q('#field'), 'Enter');
+  await key(q('#field'), 'a');
+  assert.deepEqual(answers, ['Grace']);
+
+  await screen.remove();
+});
+
+test('where Enter means a new line, it is Enter with Ctrl or Cmd that sends', async () => {
+  const answers = [];
+  const screen = await draw(h(Question, { title: 'Tell us more', field: 'textarea', actionAnswer: (value) => answers.push(value) }));
+
+  await type('line one');
+  await key(q('#field'), 'Enter');
+  assert.deepEqual(answers, []);
+
+  await key(q('#field'), 'Enter', { metaKey: true });
+  assert.deepEqual(answers, ['line one']);
+  await screen.remove();
+
+  const said = await draw(h(Question, { title: 'T', answer: { multiline: true } }));
+  assert.equal(q('.asya-hint').textContent, 'Ctrl + Enter ↵');
+  await said.remove();
+});
+
+test('a required answer cannot be sent empty; the message goes when the answer changes', async () => {
+  const answers = [];
+  const screen = await draw(h(Question, { title: 'Name?', answer: { required: true }, actionAnswer: (value) => answers.push(value) }));
+
+  await click(q('.asya-button'));
+  assert.deepEqual(answers, []);
+  assert.equal(q('.asya-message').textContent, 'Please fill this in.');
+  assert.equal(q('.asya-message').getAttribute('role'), 'alert');
+
+  await type('   ');
+  await click(q('.asya-button'));
+  assert.deepEqual(answers, [], 'only spaces is no answer');
+
+  await type('Ada');
+  assert.equal(q('.asya-message'), null);
+  await click(q('.asya-button'));
+  assert.deepEqual(answers, ['Ada']);
+
+  await screen.remove();
+});
+
+test('validate says why an answer cannot go; an answer that is not required may be empty', async () => {
+  const answers = [];
+  const validate = (value) => (value.includes('@') ? true : 'An email address has an @ in it.');
+  const screen = await draw(h(Question, { title: 'Email?', answer: { validate }, actionAnswer: (value) => answers.push(value) }));
+
+  await type('ada');
+  await click(q('.asya-button'));
+  assert.equal(q('.asya-message').textContent, 'An email address has an @ in it.');
+  assert.deepEqual(answers, []);
+
+  await type('ada@example.com');
+  await click(q('.asya-button'));
+  assert.deepEqual(answers, ['ada@example.com']);
+
+  await type('');
+  await click(q('.asya-button'));
+  assert.deepEqual(answers, ['ada@example.com', ''], 'empty is sent without asking validate');
+
+  await screen.remove();
+});
+
+test('the words of the messages and of the hint can be given', async () => {
+  const screen = await draw(h(Question, {
+    title: 'Adın?',
+    answer: { required: true, messages: { required: 'Lütfen doldurun.' }, hint: 'Enter ↵ ile gönder' },
+    controls: [{ title: 'Tamam' }]
+  }));
+
+  assert.equal(q('.asya-hint').textContent, 'Enter ↵ ile gönder');
+  await click(q('.asya-button'));
+  assert.equal(q('.asya-message').textContent, 'Lütfen doldurun.');
+  await screen.remove();
+
+  const none = await draw(h(Question, { title: 'T', answer: { hint: false } }));
+  assert.equal(q('.asya-hint'), null);
+  await none.remove();
+});
+
+test('the other buttons do what they did: their own action, or done without an answer', async () => {
+  const calls = [];
+  const screen = await draw(h(Question, {
+    title: 'Name?',
+    answer: { required: true },
+    actionAnswer: (value) => calls.push(['answer', value]),
+    actionClick: () => calls.push(['done']),
+    controls: [{ title: 'OK' }, { title: 'Skip' }, { title: 'Help', action: () => calls.push(['help']) }]
+  }));
+
+  const [, skip, help] = all('.asya-button');
+  await click(help);
+  await click(skip);
+  assert.deepEqual(calls, [['help'], ['done']], 'Skip is done without an answer, also when one is required');
+
+  await screen.remove();
+});
+
+test('without actionAnswer (a flow built by an earlier CLI) sending says the step is done', async () => {
+  const calls = [];
+  const screen = await draw(h(Question, { title: 'Name?', start: 'Ada', actionClick: () => calls.push('done') }));
+  await click(q('.asya-button'));
+  assert.deepEqual(calls, ['done']);
+  await screen.remove();
+});
+
+test('where the keyboard starts: the next step on a screen that says, the field on one that asks (at a desk)', async () => {
+  let screen = await draw(h(Question, { title: 'Name?' }));
+  assert.notEqual(document.activeElement, q('#field'), 'on a touch screen nothing is focused');
+  assert.notEqual(document.activeElement, q('.asya-button'));
+  await screen.remove();
+
+  window.matchMedia = () => ({ matches: true });
+  screen = await draw(h(Question, { title: 'Name?' }));
+  assert.equal(document.activeElement, q('#field'));
+  await screen.remove();
+  delete window.matchMedia;
+});
+
+test('isEmpty: nothing, spaces and an empty list are no answer; 0 and false are', () => {
+  const { isEmpty } = lib;
+  assert.deepEqual([undefined, null, '', '  ', []].map(isEmpty), [true, true, true, true, true]);
+  assert.deepEqual([0, false, 'a', [0], {}].map(isEmpty), [false, false, false, false, false]);
+});

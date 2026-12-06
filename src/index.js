@@ -19,6 +19,12 @@ import "./index.css";
  *                        so that a flow can change a screen that is already shown
  *   layout               { container: {...}, content: {...} }: where the parts sit
  *   children             the content
+ *
+ * A screen that asks something also says what the answer is, so that every question is sent
+ * the same way, whatever it is answered with:
+ *
+ *   answer               { value, required, validate, multiline, messages, hint }
+ *   actionAnswer         what sending does: the step is done, and this is its answer
  */
 
 // A text prop may be the text, or an object that carries it with its place.
@@ -40,6 +46,22 @@ const shareOf = (progress) => {
   const share = progress > 1 ? progress / 100 : progress;
   return Math.min(1, Math.max(0, share));
 };
+
+/**
+ * Whether an answer is no answer: nothing, an empty text (or only spaces), an empty list.
+ * A number, also 0, and false are answers.
+ */
+export const isEmpty = (value) =>
+  value === undefined || value === null
+  || (typeof value === 'string' && value.trim() === '')
+  || (Array.isArray(value) && value.length === 0);
+
+// What sending says when the answer cannot go.
+const MESSAGES = { required: 'Please fill this in.', invalid: 'This answer is not accepted.' };
+
+// A pointer that hovers and is fine: a desk, not a touch screen.
+const atADesk = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 export default ({ children, ...props }) => {
   // A form object to expose methods for controlling the component externally
@@ -124,13 +146,65 @@ export default ({ children, ...props }) => {
 
   const share = shareOf(progress);
   const busy = progress === true;
-  const primaryIndex = primaryIndexOf(controls);
 
-  // The next step takes the focus, so that Enter goes on. Without scrolling: on a screen with
-  // more text than fits, the reader starts at the title and not at the buttons.
-  const primaryButton = React.useRef(null);
+  // A screen that asks: its answer, and what is said when the answer cannot go.
+  const answer = props.answer;
+  const asks = answer !== undefined && answer !== null;
+  const [message, setMessage] = React.useState(null);
+
+  // A question always has a way to send it.
+  const shownControls = controls.length === 0 && asks ? [{ title: 'OK' }] : controls;
+  const primaryIndex = primaryIndexOf(shownControls);
+
+  // What was said about an answer is about that answer: it goes when the answer changes.
   React.useEffect(() => {
-    primaryButton.current?.focus({ preventScroll: true });
+    setMessage(null);
+  }, [answer?.value]);
+
+  // Send the answer: the step is done, and this is what was answered.
+  const send = () => {
+    const value = answer.value;
+
+    if (answer.required === true && isEmpty(value)) {
+      return setMessage(answer.messages?.required || MESSAGES.required);
+    }
+
+    if (typeof answer.validate === 'function' && !isEmpty(value)) {
+      const said = answer.validate(value);
+      if (typeof said === 'string' && said !== '') return setMessage(said);
+      if (said === false) return setMessage(answer.messages?.invalid || MESSAGES.invalid);
+    }
+
+    if (typeof props.actionAnswer === 'function') props.actionAnswer(value);
+    else props.actionClick?.();
+  };
+
+  // Enter in the content sends, as the next step does. Not where Enter means a new line
+  // (a textarea, or an answer that says it has lines): there it is Enter with Ctrl or Cmd.
+  const onContentKeyDown = (event) => {
+    if (!asks || event.key !== 'Enter' || event.defaultPrevented || event.nativeEvent?.isComposing) return;
+
+    const lines = answer.multiline === true || event.target?.tagName === 'TEXTAREA' || event.target?.isContentEditable === true;
+    if (lines && !(event.ctrlKey || event.metaKey)) return;
+    if (event.target?.tagName === 'BUTTON' || event.target?.tagName === 'A') return;
+
+    event.preventDefault();
+    send();
+  };
+
+  // Where the keyboard starts. A screen that only says something: on the next step, so that
+  // Enter goes on. A screen that asks: in its field, at a desk; on a touch screen nothing is
+  // focused, because that would open the keyboard over the question before it was read.
+  // Without scrolling: a screen with more text than fits starts at its title.
+  const primaryButton = React.useRef(null);
+  const content = React.useRef(null);
+  React.useEffect(() => {
+    if (!asks) {
+      primaryButton.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (!atADesk() || content.current?.contains(document.activeElement)) return;
+    content.current?.querySelector('input, textarea, select, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
   }, []);
 
   const progressLine = (
@@ -148,7 +222,7 @@ export default ({ children, ...props }) => {
   );
 
   const hasHead = !!title || !!description || busy || share !== undefined;
-  const hasBody = !!children || controls.length > 0;
+  const hasBody = !!children || shownControls.length > 0;
 
   return (
     <section className="asya" style={frameStyle}>
@@ -175,16 +249,22 @@ export default ({ children, ...props }) => {
           <div className="asya-body">
             {children && (
               <div
+                ref={content}
                 className="asya-content"
                 style={{ alignSelf: contentAlignSelf, flexGrow: contentFlexGrow, overflow: contentOverflow }}
+                onKeyDown={onContentKeyDown}
               >
                 {children}
               </div>
             )}
 
-            {controls.length > 0 && (
+            {message && (
+              <p className="asya-message" role="alert">{message}</p>
+            )}
+
+            {shownControls.length > 0 && (
               <div className="asya-controls" style={{ alignSelf: controlsAlignSelf, justifyContent: controlsJustifyContent }}>
-                {controls.map((item, index) => (
+                {shownControls.map((item, index) => (
                   <button
                     key={index}
                     type="button"
@@ -193,11 +273,18 @@ export default ({ children, ...props }) => {
                     data-tone={item.color === 'error' || item.color === 'danger' ? 'danger' : undefined}
                     ref={index === primaryIndex ? primaryButton : undefined}
                     disabled={item.disabled === true}
-                    onClick={item.action || props.actionClick}
+                    onClick={item.action || (asks && index === primaryIndex ? send : props.actionClick)}
                   >
                     {item.title || "OK"}
                   </button>
                 ))}
+
+                {/* At a desk, say that Enter sends. */}
+                {asks && answer.hint !== false && (
+                  <span className="asya-hint">
+                    {typeof answer.hint === 'string' ? answer.hint : (answer.multiline === true ? 'Ctrl + Enter ↵' : 'press Enter ↵')}
+                  </span>
+                )}
               </div>
             )}
           </div>
