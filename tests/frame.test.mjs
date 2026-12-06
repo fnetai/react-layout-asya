@@ -351,6 +351,32 @@ test('where the keyboard starts: the next step on a screen that says, the field 
   delete window.matchMedia;
 });
 
+test('the focus is not taken from a field the person is in: a second frame on the screen leaves it', async () => {
+  window.matchMedia = () => ({ matches: true });
+  const Ask = ({ id }) => {
+    const [value, setValue] = React.useState('');
+    return h(Layout, { title: id, answer: { value } }, h('input', { id, value, onChange: (event) => setValue(event.target.value) }));
+  };
+
+  const first = await draw(h(Ask, { id: 'first' }));
+  assert.equal(document.activeElement, q('#first'));
+
+  // A frame that asks, and one that only says something, appear beside it.
+  const second = await draw(h(Ask, { id: 'second' }));
+  const says = await draw(h(Layout, { title: 'Said', controls: [{ title: 'Next' }] }));
+  assert.equal(document.activeElement, q('#first'), 'the first field keeps the keyboard');
+
+  // With the first one gone, nobody is in a field: the next frame takes the focus as before.
+  await first.remove();
+  const third = await draw(h(Ask, { id: 'third' }));
+  assert.equal(document.activeElement, q('#third'));
+
+  await second.remove();
+  await says.remove();
+  await third.remove();
+  delete window.matchMedia;
+});
+
 test('isEmpty: nothing, spaces and an empty list are no answer; 0 and false are', () => {
   const { isEmpty } = lib;
   assert.deepEqual([undefined, null, '', '  ', []].map(isEmpty), [true, true, true, true, true]);

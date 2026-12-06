@@ -35,7 +35,7 @@ what a form should not decide again: the size of the words, the room around them
 buttons are, and what changes on a phone held sideways, a tablet or a desk. The forms of
 Flownet (`@fnet/form-*`) are this frame with one thing in it.
 
-The documents describe `@fnet/react-layout-asya` 0.2.4, built with the Flownet CLI after 1.28.0
+The documents describe `@fnet/react-layout-asya` 0.2.5, built with the Flownet CLI after 1.28.0
 and run with React 18.3.
 
 ## Documents

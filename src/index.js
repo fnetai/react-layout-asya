@@ -196,14 +196,20 @@ export default ({ children, ...props }) => {
   // Enter goes on. A screen that asks: in its field, at a desk; on a touch screen nothing is
   // focused, because that would open the keyboard over the question before it was read.
   // Without scrolling: a screen with more text than fits starts at its title.
+  // The focus is not taken from a field the person is in: with several frames on one screen
+  // (pieces of flow side by side), the first one that asks keeps the keyboard.
   const primaryButton = React.useRef(null);
   const content = React.useRef(null);
   React.useEffect(() => {
+    const active = document.activeElement;
+    const inOwnContent = !!content.current?.contains(active);
+    if (!inOwnContent && active?.closest?.('.asya-content')) return;
+
     if (!asks) {
       primaryButton.current?.focus({ preventScroll: true });
       return;
     }
-    if (!atADesk() || content.current?.contains(document.activeElement)) return;
+    if (!atADesk() || inOwnContent) return;
     content.current?.querySelector('input, textarea, select, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
   }, []);
 
