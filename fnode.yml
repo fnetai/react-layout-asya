@@ -1,7 +1,7 @@
 name: react-layout-asya
 
 ai::name: "@fnet/react-layout-asya"
-s::repo.url: https://gitlab.com/fnetai/react-layout-asya.git
+s::repo.url: https://github.com/fnetai/react-layout-asya.git
 
 features:
   cli: false
