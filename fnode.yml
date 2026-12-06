@@ -23,3 +23,29 @@ features:
   # s::rollup.output.app.visualizer: true
 
   # t::dev::app: true
+dependencies:
+  # For the tests only: a DOM to draw into.
+  - package: jsdom
+    version: "^26"
+    dev: true
+
+commands:
+  test:
+    description: Run the tests on the built package, in a DOM (build first)
+    usage: frun test
+    steps:
+      - node --test tests/*.test.mjs
+
+  look:
+    description: Build the demo page and serve it; open /sizes.html to see six screen sizes at once
+    usage: frun look
+    steps:
+      - fnode build --ftag dev
+      - cp app/sizes.html .workspace/dist/app/esm/sizes.html
+      - bunx serve .workspace/dist/app/esm
+
+  deploy:
+    description: Publish the package to the registry
+    usage: frun deploy
+    steps:
+      - fnode deploy

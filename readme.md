@@ -1,18 +1,38 @@
 # @fnet/react-layout-asya
 
-The **@fnet/react-layout-asya** library provides a straightforward solution for managing responsive layout components in your React applications. The library focuses on handling the layout's adaptability based on window size changes, making it easier to create user interfaces that are responsive and visually organized across different devices.
+The frame of one screen of a form: a title, a few words, the content and the buttons, at a
+size a person can read on a phone held either way, a tablet and a desk.
 
-## How It Works
+```jsx
+import Layout from '@fnet/react-layout-asya';
 
-The library uses a custom hook called `useLayout` that calculates and adjusts the layout parameters such as width, height, and aspect ratio of a reference container. It then determines and sets the layout type as horizontal, vertical, or square, based on the proportions. This automatically optimizes the position and size of the elements within the layout, such as titles, descriptions, progress bars, and customizable controls.
+<Layout
+  title="What should we call you?"
+  description="Your first name is enough."
+  progress={0.4}
+  controls={[{ title: 'OK' }, { title: 'Back' }]}
+  actionClick={next}
+>
+  <input />
+</Layout>
+```
 
-## Key Features
+- **Text in rem, and the root size is the reader's.** Nothing is under 1rem; the frame never
+  sets a size on the page.
+- **Sizes follow the room the frame is given** (container queries), so a frame in half a
+  page behaves like a frame on a small screen.
+- **One button is the next step**; it has the focus, so Enter goes on. A button is at least
+  44 points high.
+- **A phone held upright** starts near the top, clear of the keyboard; **held sideways**, the
+  words go left and the answer right.
+- **The look is custom properties**: `--asya-accent`, `--asya-bg`, `--asya-ink` and the rest.
+  Dark follows the reader. Safe areas and reduced motion are respected.
+- Plain elements and one style sheet. No Material UI.
 
-- **Dynamic Resizing**: Automatically adjusts layout properties when the window size changes, ensuring your interface always looks well organized.
-- **Structured Layout**: Divides the layout into several key sections (title, description, progress, content, and controls) with customizable alignment and positioning.
-- **Customization Options**: Offers flexibility with properties like `contentAlignSelf`, `contentFlexGrow`, `containerJustifyContent`, and more, allowing for a high level of customization.
-- **Responsive Design**: Supports different layout types (horizontal, vertical, square) depending on the viewport's aspect ratio, enabling a responsive design approach.
+In a Flownet flow a form is this frame with one thing in it; `@fnet/form-dialog` is the frame
+alone.
 
-## Conclusion
+The reference, with every prop, the properties and the measured sizes:
+[.justai/expert/reference/asya.md](https://github.com/fnetai/react-layout-asya/blob/main/.justai/expert/reference/asya.md).
 
-The **@fnet/react-layout-asya** library is a useful tool for developers needing a simple yet effective method to handle responsive layouts in React applications. It provides customizable and adaptive interface components that adjust effortlessly to varying display sizes, enhancing user experience without requiring extensive manual adjustments.
+`frun look` serves a demo page; `/sizes.html` shows it at six screen sizes at once.

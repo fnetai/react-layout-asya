@@ -1,229 +1,208 @@
 import React from 'react';
 
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
-import LinearProgress from '@mui/material/LinearProgress';
-import { useTheme } from '@mui/material/styles';
-import useLayout from "./useLayout";
+import "./index.css";
 
-import "./index.scss";
+/**
+ * Asya: the frame of one screen.
+ *
+ * A title, a few words under it, the content (what the person answers with) and the buttons.
+ * The frame gives them their order, their room and a size a person can read, on any screen
+ * and either way it is held. The rules are in index.css.
+ *
+ * What it gets:
+ *
+ *   title, description   a text, or { value, alignSelf }
+ *   progress             true: something is going on; a number from 0 to 1: how far
+ *   controls             the buttons: [{ title, action, variant, color, focus, disabled }]
+ *   actionClick          what a button without an action of its own does: the step is done
+ *   form                 an object the frame writes its setters to (setTitle, setControls ...),
+ *                        so that a flow can change a screen that is already shown
+ *   layout               { container: {...}, content: {...} }: where the parts sit
+ *   children             the content
+ */
+
+// A text prop may be the text, or an object that carries it with its place.
+const textOf = (prop) => (prop !== null && typeof prop === 'object' && !React.isValidElement(prop) ? prop.value : prop);
+const placeOf = (prop, fallback) => (prop !== null && typeof prop === 'object' && !React.isValidElement(prop) ? prop.alignSelf : undefined) || fallback;
+
+// The kinds of button. The names on the right are the ones the earlier releases took.
+const KINDS = { primary: 'primary', contained: 'primary', quiet: 'quiet', outlined: 'outlined', text: 'text' };
+
+// Which button is the next step: the one that says so, or else the first.
+const primaryIndexOf = (controls) => {
+  const said = controls.findIndex(item => item.focus === true);
+  return said === -1 ? 0 : said;
+};
+
+// How far, as a share from 0 to 1. A number above 1 is read as a percentage.
+const shareOf = (progress) => {
+  if (typeof progress !== 'number' || Number.isNaN(progress)) return undefined;
+  const share = progress > 1 ? progress / 100 : progress;
+  return Math.min(1, Math.max(0, share));
+};
 
 export default ({ children, ...props }) => {
-  const containerRef = React.useRef();
-  const theme = useTheme();
-
-  // Custom hook for layout calculations
-  const { ready, layout, level, area } = useLayout({ containerRef });
-
   // A form object to expose methods for controlling the component externally
   const form = props.form || {};
 
-  // State values for external control via form export
-  const [title, setTitle] = React.useState(props.title?.value || props.title);
-  const [titleAlignSelf, setTitleAlignSelf] = React.useState(props.title?.alignSelf || props.titleAlignSelf);
+  const [title, setTitle] = React.useState(textOf(props.title));
+  const [titleAlignSelf, setTitleAlignSelf] = React.useState(placeOf(props.title, props.titleAlignSelf));
 
-  // Progress properties
-  const [progress, setProgress] = React.useState(props.progress?.value || props.progress);
-  const [progressAlignSelf, setProgressAlignSelf] = React.useState(props.progress?.alignSelf || props.progressAlignSelf);
+  const [progress, setProgress] = React.useState(textOf(props.progress));
+  const [progressAlignSelf, setProgressAlignSelf] = React.useState(placeOf(props.progress, props.progressAlignSelf));
 
-  // Description properties
-  const [description, setDescription] = React.useState(props.description?.value || props.description);
-  const [descriptionAlignSelf, setDescriptionAlignSelf] = React.useState(props.description?.alignSelf || props.descriptionAlignSelf);
+  const [description, setDescription] = React.useState(textOf(props.description));
+  const [descriptionAlignSelf, setDescriptionAlignSelf] = React.useState(placeOf(props.description, props.descriptionAlignSelf));
 
-  // Content layout properties
   const [contentAlignSelf, setContentAlignSelf] = React.useState(
-    props.layout?.content?.alignSelf || props.layout?.contentAlignSelf || props.contentAlignSelf || 'stretch'
+    props.layout?.content?.alignSelf || props.layout?.contentAlignSelf || props.contentAlignSelf
   );
-
   const [contentFlexGrow, setContentFlexGrow] = React.useState(
-    props.layout?.content?.flexGrow || props.layout?.contentFlexGrow || props.contentFlexGrow || undefined
+    props.layout?.content?.flexGrow || props.layout?.contentFlexGrow || props.contentFlexGrow
   );
-
   const [contentOverflow, setContentOverflow] = React.useState(
-    props.layout?.content?.overflow || props.layout?.contentOverflow || props.contentOverflow || 'visible'
+    props.layout?.content?.overflow || props.layout?.contentOverflow || props.contentOverflow
   );
 
-  // Controls properties
-  const [controls, setControls] = React.useState(props.controls || []);
-  const [controlsAlignSelf, setControlsAlignSelf] = React.useState(
-    props.controls?.alignSelf || props.controlsAlignSelf
-  );
+  const [controls, setControls] = React.useState(Array.isArray(props.controls) ? props.controls : []);
+  const [controlsAlignSelf, setControlsAlignSelf] = React.useState(props.controlsAlignSelf);
+  const [controlsJustifyContent] = React.useState(props.controlsJustifyContent);
 
-  const [controlsJustifyContent, setControlsJustifyContent] = React.useState(props.controls?.justifyContent || props.controlsJustifyContent || 'flex-start');
-  // const [controlsAlignItems, setControlsAlignItems] = React.useState(props.controls?.alignItems || props.controlsAlignItems || 'center');
-
-  // Container properties
   const [containerJustifyContent, setContainerJustifyContent] = React.useState(
-    props.layout?.container?.justifyContent || props.layout?.containerJustifyContent || 'center'
+    props.layout?.container?.justifyContent || props.layout?.containerJustifyContent
   );
   const [containerAlignItems, setContainerAlignItems] = React.useState(
-    props.layout?.container?.alignItems || props.layout?.containerAlignItems || 'flex-start'
+    props.layout?.container?.alignItems || props.layout?.containerAlignItems
   );
   const [containerRowGap, setContainerRowGap] = React.useState(
-    props.layout?.container?.rowGap || props.layout?.containerRowGap || 1
+    props.layout?.container?.rowGap || props.layout?.containerRowGap
   );
   const [containerColor, setContainerColor] = React.useState(
-    props.layout?.container?.color || props.layout?.containerColor || theme.palette.text.primary
+    props.layout?.container?.color || props.layout?.containerColor
   );
   const [containerBackgroundColor, setContainerBackgroundColor] = React.useState(
-    props.layout?.container?.backgroundColor || props.layout?.containerBackgroundColor || "inherit"
+    props.layout?.container?.backgroundColor || props.layout?.containerBackgroundColor
   );
   const [containerOverflow, setContainerOverflow] = React.useState(
-    props.layout?.container?.overflow || props.layout?.containerOverflow || 'visible'
-  );
-
-  // Function to calculate padding dynamically based on layout
-  const calculatePadding = React.useCallback(
-    (side) => {
-      const spacingMultiplier = layout === 'horizontal' ? 2 : 1;
-      const isHorizontalSide = side === 'left' || side === 'right';
-      const isVerticalSide = side === 'top' || side === 'bottom';
-
-      if (isHorizontalSide && layout === 'horizontal') {
-        return theme.spacing(area * level * spacingMultiplier);
-      }
-
-      if (isVerticalSide && layout === 'vertical') {
-        return theme.spacing(area * level);
-      }
-
-      return theme.spacing(area);
-    },
-    [layout, level, area, theme]
-  );
-
-  // Memoized style object to avoid recalculating styles on every render
-  const containerStyle = React.useMemo(
-    () => ({
-      "--spacing-unit": theme.spacing(1),
-      "--padding-left": calculatePadding('left'),
-      "--padding-right": calculatePadding('right'),
-      "--padding-top": calculatePadding('top'),
-      "--padding-bottom": calculatePadding('bottom'),
-      "--font-family": theme.typography.fontFamily,
-      "--area": area,
-      "--level": level,
-      "--layout": layout,
-      "--primary-color": theme.palette.primary.main,
-      "--secondary-color": theme.palette.secondary.main,
-      "--text-primary": theme.palette.text.primary,
-      "--text-secondary": theme.palette.text.secondary,
-      "--background-default": theme.palette.background.default,
-      "--background-paper": theme.palette.background.paper,
-      "--border-radius": `${theme.shape.borderRadius}px`,
-      "--box-shadow": theme.shadows[1],
-      "--row-gap": theme.spacing(containerRowGap),
-    }),
-    [theme, calculatePadding, area, level, layout, containerRowGap]
+    props.layout?.container?.overflow || props.layout?.containerOverflow
   );
 
   // Export methods via the form object
   React.useEffect(() => {
-    if (form) {
-      form.setTitle = setTitle;
-      form.setDescription = setDescription;
-      form.setProgress = setProgress;
-      form.setControls = setControls;
-      form.setContainerJustifyContent = setContainerJustifyContent;
-      form.setContainerAlignItems = setContainerAlignItems;
-      form.setContainerRowGap = setContainerRowGap;
-      form.setContainerColor = setContainerColor;
-      form.setContainerBackgroundColor = setContainerBackgroundColor;
-      form.setContainerOverflow = setContainerOverflow;
-      form.setContentAlignSelf = setContentAlignSelf;
-      form.setContentFlexGrow = setContentFlexGrow;
-      form.setContentOverflow = setContentOverflow;
-      form.setTitleAlignSelf = setTitleAlignSelf;
-      form.setDescriptionAlignSelf = setDescriptionAlignSelf;
-      form.setProgressAlignSelf = setProgressAlignSelf;
-      form.setControlsAlignSelf = setControlsAlignSelf;
-    }
-  }, [
-    form,
-    setTitle,
-    setDescription,
-    setProgress,
-    setControls,
-    setContainerJustifyContent,
-    setContainerAlignItems,
-    setContainerRowGap,
-    setContainerColor,
-    setContainerBackgroundColor,
-    setContainerOverflow,
-    setContentAlignSelf,
-    setContentFlexGrow,
-    setContentOverflow,
-    setTitleAlignSelf,
-    setDescriptionAlignSelf,
-    setProgressAlignSelf,
-    setControlsAlignSelf,
-  ]);
+    form.setTitle = setTitle;
+    form.setDescription = setDescription;
+    form.setProgress = setProgress;
+    form.setControls = (value) => setControls(Array.isArray(value) ? value : []);
+    form.setContainerJustifyContent = setContainerJustifyContent;
+    form.setContainerAlignItems = setContainerAlignItems;
+    form.setContainerRowGap = setContainerRowGap;
+    form.setContainerColor = setContainerColor;
+    form.setContainerBackgroundColor = setContainerBackgroundColor;
+    form.setContainerOverflow = setContainerOverflow;
+    form.setContentAlignSelf = setContentAlignSelf;
+    form.setContentFlexGrow = setContentFlexGrow;
+    form.setContentOverflow = setContentOverflow;
+    form.setTitleAlignSelf = setTitleAlignSelf;
+    form.setDescriptionAlignSelf = setDescriptionAlignSelf;
+    form.setProgressAlignSelf = setProgressAlignSelf;
+    form.setControlsAlignSelf = setControlsAlignSelf;
+  }, [form]);
+
+  // Only what was asked for is set here; the rest is the style sheet's.
+  const frameStyle = {
+    ...(containerBackgroundColor ? { '--asya-bg': containerBackgroundColor } : {}),
+    ...(containerColor ? { '--asya-ink': containerColor } : {}),
+    ...(containerOverflow ? { overflow: containerOverflow } : {})
+  };
+
+  const columnStyle = {
+    ...(containerJustifyContent ? { justifyContent: containerJustifyContent, alignContent: containerJustifyContent } : {}),
+    ...(containerAlignItems ? { alignItems: containerAlignItems } : {}),
+    // A number is a count of half-rems, as it was a count of 8 pixels before.
+    ...(containerRowGap ? { '--asya-gap': typeof containerRowGap === 'number' ? `${containerRowGap * 0.5}rem` : containerRowGap } : {})
+  };
+
+  const share = shareOf(progress);
+  const busy = progress === true;
+  const primaryIndex = primaryIndexOf(controls);
+
+  // The next step takes the focus, so that Enter goes on. Without scrolling: on a screen with
+  // more text than fits, the reader starts at the title and not at the buttons.
+  const primaryButton = React.useRef(null);
+  React.useEffect(() => {
+    primaryButton.current?.focus({ preventScroll: true });
+  }, []);
+
+  const progressLine = (
+    <div
+      className="asya-progress"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={share !== undefined ? Math.round(share * 100) : undefined}
+      data-busy={busy ? '' : undefined}
+      style={{ alignSelf: progressAlignSelf, ...(share !== undefined ? { '--asya-progress-value': `${share * 100}%` } : {}) }}
+    >
+      <span />
+    </div>
+  );
+
+  const hasHead = !!title || !!description || busy || share !== undefined;
+  const hasBody = !!children || controls.length > 0;
 
   return (
-    ready && (
-      <div
-        ref={containerRef}
-        className="asya-container"
-        style={{
-          ...containerStyle,
-          overflow: containerOverflow,
-          backgroundColor: containerBackgroundColor,
-          color: containerColor,
-          alignItems: containerAlignItems,
-          justifyContent: containerJustifyContent,
-        }}
-      >
-        {title && (
-          <div className="asya-title-container" style={{ alignSelf: titleAlignSelf }}>
-            <Typography sx={{ fontSize: "2.5rem" }} >{title}</Typography>
+    <section className="asya" style={frameStyle}>
+      <div className="asya-column" style={columnStyle} data-split={hasHead && !!children ? '' : undefined}>
+        {hasHead && (
+          <div className="asya-head">
+            {/* How far: said first, above the question. */}
+            {share !== undefined && !busy && progressLine}
+
+            {title && (
+              <h1 className="asya-title" style={{ alignSelf: titleAlignSelf }}>{title}</h1>
+            )}
+
+            {description && (
+              <p className="asya-description" style={{ alignSelf: descriptionAlignSelf }}>{description}</p>
+            )}
+
+            {/* Something is going on: under the words that say what. */}
+            {busy && progressLine}
           </div>
         )}
 
-        {progress && (
-          <div className="asya-progress-container" style={{ alignSelf: progressAlignSelf }}>
-            <LinearProgress />
-          </div>
-        )}
+        {hasBody && (
+          <div className="asya-body">
+            {children && (
+              <div
+                className="asya-content"
+                style={{ alignSelf: contentAlignSelf, flexGrow: contentFlexGrow, overflow: contentOverflow }}
+              >
+                {children}
+              </div>
+            )}
 
-        {description && (
-          <div className="asya-description-container" style={{ alignSelf: descriptionAlignSelf }}>
-            <Typography sx={{ fontSize: "1.5rem" }}>{description}</Typography>
-          </div>
-        )}
-
-        {children && (
-          <div
-            className="asya-children-container"
-            style={{
-              alignSelf: contentAlignSelf,
-              flexGrow: contentFlexGrow,
-              overflow: contentOverflow,
-            }}
-          >
-            {children}
-          </div>
-        )}
-
-        {controls.length > 0 && (
-          <div className="asya-controls-container" style={{ alignSelf: controlsAlignSelf }}>
-            <div style={{ display: "flex", justifyContent: controlsJustifyContent, gap: theme.spacing(2) }}>
-              {controls.map((item, index) => (
-                <Button
-                  key={index}
-                  autoFocus={item.focus === true || index === 0}
-                  focusRipple={true}
-                  size={item.size || "small"}
-                  variant={item.variant || "contained"}
-                  color={item.color || "primary"}
-                  onClick={item.action || props.actionClick}
-                >
-                  {item.title || "OK"}
-                </Button>
-              ))}
-            </div>
+            {controls.length > 0 && (
+              <div className="asya-controls" style={{ alignSelf: controlsAlignSelf, justifyContent: controlsJustifyContent }}>
+                {controls.map((item, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    className="asya-button"
+                    data-kind={KINDS[item.variant] || (index === primaryIndex ? 'primary' : 'quiet')}
+                    data-tone={item.color === 'error' || item.color === 'danger' ? 'danger' : undefined}
+                    ref={index === primaryIndex ? primaryButton : undefined}
+                    disabled={item.disabled === true}
+                    onClick={item.action || props.actionClick}
+                  >
+                    {item.title || "OK"}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
-    )
+    </section>
   );
 };

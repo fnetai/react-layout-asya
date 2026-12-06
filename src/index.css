@@ -1,0 +1,316 @@
+/*
+ * Asya: the frame of one screen.
+ *
+ * A screen says one thing and asks for one thing: a title, a few words under it, what the
+ * person answers with, and the buttons. The frame gives these room, an order and a size a
+ * person can read, on a phone held upright or sideways, a tablet and a desk.
+ *
+ * Three rules hold everywhere in this file.
+ *
+ *   1. Text is sized in rem. The root size belongs to the reader (the text size of the phone,
+ *      the zoom of the browser); the frame never sets it, and nothing here is smaller than 1rem
+ *      except a small label, which is 0.875rem.
+ *   2. What grows, grows with the room the frame is given (cqi: a hundredth of the width of the
+ *      frame), not with the window. A frame in half a page behaves like a frame on a small screen.
+ *   3. Every colour, size and gap is a custom property that starts with --asya-. Whoever owns the
+ *      page changes the look by setting them, on the frame or on anything around it.
+ */
+
+.asya {
+  /* Colours: light, unless the reader asked for dark (below). */
+  --asya-bg: #ffffff;
+  --asya-ink: #1d1d1f;
+  --asya-ink-soft: #6e6e73;
+  --asya-accent: #0071e3;
+  --asya-on-accent: #ffffff;
+  --asya-quiet: rgba(0, 0, 0, 0.06);
+  --asya-line: rgba(0, 0, 0, 0.16);
+  --asya-danger: #d70015;
+
+  --asya-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --asya-radius: 0.875rem;
+
+  /* The widest a line of text gets. Longer lines are hard to follow back to their start. */
+  --asya-measure: 40rem;
+
+  container: asya / inline-size;
+  color-scheme: light dark;
+
+  box-sizing: border-box;
+  block-size: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  background: var(--asya-bg);
+  color: var(--asya-ink);
+  font-family: var(--asya-font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  .asya {
+    --asya-bg: #000000;
+    --asya-ink: #f5f5f7;
+    --asya-ink-soft: #a1a1a6;
+    --asya-accent: #2997ff;
+    --asya-on-accent: #ffffff;
+    --asya-quiet: rgba(255, 255, 255, 0.14);
+    --asya-line: rgba(255, 255, 255, 0.24);
+    --asya-danger: #ff453a;
+  }
+}
+
+.asya *,
+.asya *::before,
+.asya *::after {
+  box-sizing: border-box;
+}
+
+/*
+ * The column: everything on the screen, in one line of reading.
+ *
+ * The sizes are set here and not on .asya, because a size that follows the room (cqi) is
+ * measured against the frame around the element, and .asya is that frame.
+ */
+.asya-column {
+  /* 390px wide: title 28px, lead 18px. 768px: 37px, 21px. From about 1150px: 48px, 22px. */
+  --asya-title: clamp(1.75rem, 1.15rem + 2.6cqi, 3rem);
+  --asya-lead: clamp(1.0625rem, 0.95rem + 0.75cqi, 1.375rem);
+  --asya-body: clamp(1rem, 0.96rem + 0.25cqi, 1.125rem);
+  --asya-small: 0.875rem;
+
+  --asya-gap: clamp(1rem, 0.7rem + 1.4cqi, 1.75rem);
+  --asya-pad-inline: clamp(1.25rem, 6cqi, 4rem);
+  --asya-pad-block: clamp(1.5rem, 1rem + 4cqi, 4rem);
+
+  min-block-size: 100%;
+  max-inline-size: calc(var(--asya-measure) + 2 * var(--asya-pad-inline));
+  margin-inline: auto;
+
+  /* Clear of the notch, the rounded corners and the bar at the bottom of a phone. */
+  padding-block: max(var(--asya-pad-block), env(safe-area-inset-top, 0px)) max(var(--asya-pad-block), env(safe-area-inset-bottom, 0px));
+  padding-inline: max(var(--asya-pad-inline), env(safe-area-inset-left, 0px)) max(var(--asya-pad-inline), env(safe-area-inset-right, 0px));
+
+  display: flex;
+  flex-direction: column;
+  /* In the middle when there is room; from the top, and scrolling, when there is not. */
+  justify-content: safe center;
+  align-items: flex-start;
+  row-gap: var(--asya-gap);
+
+  font-size: var(--asya-body);
+  line-height: 1.5;
+}
+
+.asya-head,
+.asya-body {
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: calc(var(--asya-gap) * 0.6);
+}
+
+.asya-body {
+  row-gap: var(--asya-gap);
+}
+
+.asya-title {
+  margin: 0;
+  max-inline-size: 100%;
+  font-size: var(--asya-title);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.asya-description {
+  margin: 0;
+  max-inline-size: 100%;
+  font-size: var(--asya-lead);
+  line-height: 1.45;
+  color: var(--asya-ink-soft);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.asya-content {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-size: var(--asya-body);
+}
+
+/* Progress: a thin line. With a number it shows how far; without one, that something is going on. */
+.asya-progress {
+  inline-size: 100%;
+  block-size: 0.25rem;
+  border-radius: 999px;
+  background: var(--asya-quiet);
+  overflow: hidden;
+}
+
+.asya-progress > span {
+  display: block;
+  block-size: 100%;
+  inline-size: var(--asya-progress-value, 0%);
+  border-radius: inherit;
+  background: var(--asya-accent);
+  transition: inline-size 300ms ease;
+}
+
+.asya-progress[data-busy] > span {
+  inline-size: 40%;
+  animation: asya-busy 1.4s ease-in-out infinite;
+}
+
+@keyframes asya-busy {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+/* The buttons. One of them is the next step (primary); the others are quieter. */
+.asya-controls {
+  inline-size: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.asya-button {
+  appearance: none;
+  border: 0;
+  margin: 0;
+
+  /* A finger needs 44 points. */
+  min-block-size: 2.75rem;
+  padding: 0.625rem 1.5rem;
+  border-radius: 999px;
+
+  font: inherit;
+  font-size: var(--asya-body);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+
+  background: var(--asya-quiet);
+  color: var(--asya-ink);
+
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, filter 120ms ease, background-color 120ms ease;
+}
+
+.asya-button[data-kind="primary"] {
+  background: var(--asya-accent);
+  color: var(--asya-on-accent);
+}
+
+.asya-button[data-kind="outlined"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--asya-line);
+}
+
+.asya-button[data-kind="text"] {
+  background: transparent;
+  color: var(--asya-accent);
+  padding-inline: 0.75rem;
+}
+
+.asya-button[data-tone="danger"][data-kind="primary"] {
+  background: var(--asya-danger);
+}
+
+.asya-button[data-tone="danger"]:not([data-kind="primary"]) {
+  color: var(--asya-danger);
+}
+
+/* Only where a pointer can hover: on a touch screen a hover stays on after the tap. */
+@media (hover: hover) {
+  .asya-button:hover {
+    filter: brightness(0.94);
+  }
+}
+
+.asya-button:active {
+  transform: scale(0.97);
+}
+
+.asya-button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--asya-accent) 50%, transparent);
+  outline-offset: 2px;
+}
+
+.asya-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/*
+ * A narrow frame (a phone held upright).
+ *
+ * The screen starts near the top and not in the middle: the keyboard takes the lower half
+ * when a field is touched, and what is asked has to stay in sight above it.
+ * The buttons take the whole line, one under the other.
+ */
+@container asya (max-width: 30rem) {
+  .asya-column {
+    justify-content: flex-start;
+    padding-block-start: max(var(--asya-pad-block), env(safe-area-inset-top, 0px), 12svh);
+  }
+
+  .asya-controls {
+    flex-direction: column;
+  }
+
+  .asya-button {
+    inline-size: 100%;
+    min-block-size: 3rem;
+  }
+}
+
+/*
+ * A low and wide frame (a phone held sideways): there is no height to stack everything, and
+ * width to spare. The words go left, the answer and the buttons right, and the gaps close up.
+ */
+@media (max-height: 30rem) {
+  @container asya (min-width: 36rem) {
+    .asya-column {
+      --asya-title: clamp(1.5rem, 1rem + 1.6cqi, 2.25rem);
+      --asya-gap: 0.875rem;
+      --asya-pad-block: 1rem;
+    }
+
+    /* Only a screen that has something to answer with is split; words and a button stay one column. */
+    .asya-column[data-split] {
+      max-inline-size: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: clamp(1.5rem, 4cqi, 3rem);
+      align-content: safe center;
+      align-items: start;
+    }
+  }
+}
+
+/* Screens change; a screen arrives gently. Not for a reader who asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .asya-column {
+    animation: asya-arrive 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  @keyframes asya-arrive {
+    from { opacity: 0; transform: translateY(0.75rem); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asya-progress[data-busy] > span {
+    animation-duration: 3s;
+  }
+}
