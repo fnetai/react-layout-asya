@@ -218,7 +218,10 @@ What the frame does with it:
 - **A question always has a button.** With no `controls`, the frame shows `OK`.
 - **An answer that cannot go** is not sent, and the reason is shown under the content, with
   the role `alert`: `Please fill this in.` for a required answer that is empty, or what
-  `validate` said. It goes away when the answer changes.
+  `validate` said. It goes away when the answer changes. "Changes" is by identity: a form
+  whose answer is an object or a list keeps it the same object until it really changes
+  (state, or `useMemo`). A form that builds a new object at every draw gives the frame a new
+  answer each time, and the message is gone as soon as it was said.
 - **The other buttons** do what they do on any screen: their own `action`, or `actionClick`,
   which is "done, without an answer". A `Skip` button skips also when the answer is required.
 - **Enter** sends from a field. In a `textarea`, or with `multiline: true`, it is a new line
