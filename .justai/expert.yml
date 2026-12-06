@@ -1,0 +1,21 @@
+# What this repo tells the Flownet expert about itself.
+#
+# Everything under .justai/ is synced by fnetai/expert-sync into the `flownet` dataset (the
+# action's default, so no `dataset:` line). .justai/expert/reference/asya.md is the reference for
+# the node: written for someone, a developer or an agent, who builds a form and needs its
+# screens to be readable on any device.
+#
+# Three sources are synced with it:
+#
+#   src/     the component and its style sheet, which says why each rule is there
+#   tests/   screens drawn into a DOM
+#   app/     the demo screens and the page that shows them at six sizes
+#
+# Patterns match the file name and folders are searched already.
+sources:
+  - dir: src
+    patterns: ["*"]
+  - dir: tests
+    patterns: ["*.mjs"]
+  - dir: app
+    patterns: ["*"]

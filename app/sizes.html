@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  The frame at six sizes at once: phones upright and sideways, tablets, a desk.
+  Each one is the demo page (index.html) in a frame of its own, so what is seen is what a
+  screen of that size would show.
+
+    sizes.html?show=question            which demo (see app/index.js)
+    sizes.html?only=phone,desk          some of the sizes
+    sizes.html?scale=0.6                smaller, to fit more on one screen
+-->
+<meta charset="utf-8">
+<title>asya at several sizes</title>
+<style>
+  body { margin: 0; padding: 16px; background: #d9d9de; font: 12px system-ui; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 4px; color: #333; }
+  iframe { border: 0; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.2); display: block; }
+</style>
+<script>
+  const params = new URLSearchParams(location.search);
+  const show = params.get('show') || 'question';
+  const only = params.get('only');
+  const scale = Number(params.get('scale') || 1);
+  const sizes = [
+    ['phone', 390, 844], ['phone sideways', 844, 390], ['small phone', 320, 568],
+    ['tablet', 768, 1024], ['tablet sideways', 1024, 768], ['desk', 1280, 800]
+  ].filter(([name]) => !only || only.split(',').includes(name));
+  addEventListener('DOMContentLoaded', () => {
+    for (const [name, width, height] of sizes) {
+      const figure = document.createElement('figure');
+      figure.innerHTML = `<figcaption>${name} ${width}×${height}</figcaption>`;
+      const frame = document.createElement('iframe');
+      frame.width = width; frame.height = height; frame.src = `index.html?show=${show}`;
+      frame.style.zoom = scale;
+      figure.appendChild(frame);
+      document.body.appendChild(figure);
+    }
+  });
+</script>
