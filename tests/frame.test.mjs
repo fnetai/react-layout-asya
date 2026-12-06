@@ -370,3 +370,14 @@ test('the parts a content is made of come with the frame: a field, options, a ke
   assert.match(css, /\.asya-option\[aria-checked=["']?true["']?\]/);
   assert.match(css, /\.asya-option\s*\{[^}]*min-block-size:\s*3rem/);
 });
+
+test('a frame inside a frame is content: no background, no padding, no height of its own', async () => {
+  const screen = await draw(h(Layout, { title: 'Outer' }, h(Layout, { title: 'Inner', controls: [{ title: 'OK' }] })));
+  assert.equal(all('.asya .asya').length, 1);
+  assert.deepEqual(all('.asya-title').map(element => element.textContent), ['Outer', 'Inner']);
+
+  const css = [...document.querySelectorAll('style')].map(style => style.textContent).join('\n');
+  assert.match(css, /\.asya \.asya\s*\{[^}]*background:\s*transparent/);
+  assert.match(css, /\.asya \.asya \.asya-column\s*\{[^}]*padding:\s*0/);
+  await screen.remove();
+});

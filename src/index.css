@@ -466,6 +466,26 @@ textarea.asya-field {
   }
 }
 
+/*
+ * A frame inside a frame: a piece of flow that is mounted in the content of a screen.
+ *
+ * The outer frame has the room, the background and the scrolling; the inner one is content.
+ * It keeps its title, its words, its content and its buttons, and gives up what belongs to
+ * a whole screen: its own background, its padding, its height and its scrolling.
+ */
+.asya .asya {
+  background: transparent;
+  block-size: auto;
+  overflow: visible;
+}
+
+.asya .asya .asya-column {
+  min-block-size: 0;
+  max-inline-size: none;
+  margin-inline: 0;
+  padding: 0;
+}
+
 /* Screens change; a screen arrives gently. Not for a reader who asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   .asya-column {
