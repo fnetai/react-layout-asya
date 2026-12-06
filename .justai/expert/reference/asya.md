@@ -32,6 +32,10 @@ queries:
   - "Does the Asya layout need Material UI?"
   - "How do I write a form of my own that looks like the others?"
   - "Can a form use another layout than Asya?"
+  - "How does a form send its answer?"
+  - "How do I make an answer required in a form?"
+  - "How do I validate what was typed in a form?"
+  - "Does Enter send a form?"
 
   # Noun/keyword phrases
   - "@fnet/react-layout-asya"
@@ -46,6 +50,9 @@ queries:
   - "dynamic viewport height"
   - "fluid typography rem"
   - "44 point touch target"
+  - "answer value required validate"
+  - "actionAnswer"
+  - "press Enter hint"
 
   # Imperative/task forms
   - "Lay out one screen of a form"
@@ -60,12 +67,14 @@ queries:
   - "the buttons are under the keyboard"
   - "the screen opens scrolled down to the buttons"
   - "the frame has no height"
+  - "Please fill this in."
+  - "Enter does not send the form"
 ---
 
 # `@fnet/react-layout-asya`
 
-The reference for `@fnet/react-layout-asya` 0.2.1, built with the Flownet CLI 1.28.0 and run
-with React 18.3. The statements about what is drawn are tests in `tests/frame.test.mjs`; the
+The reference for `@fnet/react-layout-asya` 0.2.2, built with the Flownet CLI after 1.28.0 and
+run with React 18.3. The statements about what is drawn are tests in `tests/frame.test.mjs`; the
 sizes were measured in Chrome at six screen sizes.
 
 ## What it is for
@@ -133,6 +142,8 @@ Only what there is gets drawn: a screen with a title and nothing else has no bod
 | `progress` | a number from 0 to 1 (how far; above 1 it is read as a percentage), or `true` (something is going on) |
 | `controls` | the buttons, a list (see below) |
 | `actionClick` | what a button without an action of its own does. A flow passes the function that says "this step is done" |
+| `answer` | on a screen that asks: what the answer is and when it may be sent (see "A screen that asks") |
+| `actionAnswer` | what sending the answer does. A flow passes the function that says "this step is done, and this is its answer" |
 | `form` | an object the frame writes its setters to (see "The form object") |
 | `layout` | where the parts sit: `{ container: { justifyContent, alignItems, rowGap, color, backgroundColor, overflow }, content: { alignSelf, flexGrow, overflow } }` |
 | `children` | the content |
@@ -161,13 +172,60 @@ controls:
 | `disabled` | `true`: it cannot be clicked |
 
 **One button is the next step.** It is the one with `focus: true`, or else the first. It is
-drawn filled (`primary`) and has the keyboard focus when the screen appears, so Enter goes
-on. The others are quiet unless they name a `variant`.
+drawn filled (`primary`). The others are quiet unless they name a `variant`.
 
-The focus is given without scrolling: a screen with more text than fits opens at its title.
+On a screen that only says something, the next step has the keyboard focus when the screen
+appears, so Enter goes on. The focus is given without scrolling: a screen with more text
+than fits opens at its title.
 
 A button is at least 44 points high (2.75rem), which is what a finger needs. In a narrow
 frame the buttons are 48 points high and take the whole line, one under the other.
+
+## A screen that asks
+
+A form tells the frame what its answer is, and the frame sends it. So every question is
+sent the same way, whatever it is answered with:
+
+```jsx
+export default (props) => {
+  const [value, setValue] = React.useState(props.input?.value ?? '');
+
+  return (
+    <Layout {...props} answer={{ value, required: props.input?.required }}>
+      <input value={value} onChange={(event) => setValue(event.target.value)} />
+    </Layout>
+  );
+};
+```
+
+| Key of `answer` | Is |
+| --- | --- |
+| `value` | the answer as it is now |
+| `required` | `true`: an empty answer cannot be sent. Empty is nothing, a text of spaces, a list with nothing in it; `0` and `false` are answers |
+| `validate` | a function of the value: a text says why the answer cannot go, `false` says so without a reason, anything else lets it go. It is not asked about an empty answer |
+| `multiline` | `true`: Enter is a new line here, and Ctrl or Cmd with Enter sends |
+| `messages` | `{ required, invalid }`: the words to say, for another language |
+| `hint` | the words beside the buttons, or `false` for none |
+
+What the frame does with it:
+
+- **Sending.** The next step (the primary button), and Enter in the content, send the
+  answer: `actionAnswer(value)`. In a flow that is the result of the step (`result:`). When
+  there is no `actionAnswer` (a flow built by a CLI up to 1.28.0), sending calls `actionClick`.
+- **A question always has a button.** With no `controls`, the frame shows `OK`.
+- **An answer that cannot go** is not sent, and the reason is shown under the content, with
+  the role `alert`: `Please fill this in.` for a required answer that is empty, or what
+  `validate` said. It goes away when the answer changes.
+- **The other buttons** do what they do on any screen: their own `action`, or `actionClick`,
+  which is "done, without an answer". A `Skip` button skips also when the answer is required.
+- **Enter** sends from a field. In a `textarea`, or with `multiline: true`, it is a new line
+  and Ctrl or Cmd with Enter sends. A key on a button or a link is left to it.
+- **Where the keyboard starts.** At a desk (a pointer that hovers), the first field of the
+  content has the focus, so the person can type at once, and beside the buttons it says
+  `press Enter ↵`. On a touch screen nothing is focused: the keyboard would cover the
+  question before it was read.
+
+`isEmpty(value)` is exported, for a form that wants the same meaning of empty.
 
 ## Progress
 
@@ -317,5 +375,5 @@ until it asks for `^0.2`. The props are the same; what a form has to look at whe
 
 | Command | Does |
 | --- | --- |
-| `fnode build`, then `frun test` | `tests/frame.test.mjs` on the built package: screens drawn into a DOM |
+| `fnode build`, then `frun test` | `tests/frame.test.mjs` on the built package: screens drawn into a DOM, questions typed into and sent |
 | `frun look` | builds the demo page (`app/index.js`) and serves it. `/sizes.html` shows it at six screen sizes at once; `?show=welcome`, `question`, `choice`, `long`, `busy`, `steps` picks the screen |

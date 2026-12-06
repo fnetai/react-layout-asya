@@ -23,6 +23,8 @@ import Layout from '@fnet/react-layout-asya';
   page behaves like a frame on a small screen.
 - **One button is the next step**; it has the focus, so Enter goes on. A button is at least
   44 points high.
+- **A screen that asks says what its answer is** (`answer={{ value, required, validate }}`),
+  and the frame sends it: with the next step or Enter, not while it is empty or not valid.
 - **A phone held upright** starts near the top, clear of the keyboard; **held sideways**, the
   words go left and the answer right.
 - **The look is custom properties**: `--asya-accent`, `--asya-bg`, `--asya-ink` and the rest.

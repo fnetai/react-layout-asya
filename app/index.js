@@ -45,15 +45,22 @@ const shows = {
     />
   ),
 
-  question: () => (
-    <Layout
-      title="What should we call you?"
-      description="Your first name is enough."
-      controls={[{ title: "OK" }, { title: "Back" }]}
-    >
-      <input style={field} placeholder="Type your answer here" autoComplete="given-name" />
-    </Layout>
-  ),
+  question: () => {
+    const [value, setValue] = React.useState("");
+    const [sent, setSent] = React.useState(null);
+    return (
+      <Layout
+        title={sent === null ? "What should we call you?" : `Hello, ${sent}!`}
+        description="Your first name is enough. Send it empty to see what a required answer says."
+        answer={{ value, required: true }}
+        actionAnswer={setSent}
+        controls={[{ title: "OK" }, { title: "Back" }]}
+      >
+        <input style={field} placeholder="Type your answer here" autoComplete="given-name"
+          value={value} onChange={(event) => setValue(event.target.value)} />
+      </Layout>
+    );
+  },
 
   choice: () => (
     <Layout
