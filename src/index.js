@@ -41,6 +41,11 @@ import { Far, farOf, sameFar } from "./far";
  *                        language. step is read out ('Step {step} of {of}'), count is shown
  *                        ('{step} / {of}')
  *
+ * The arrow is marked data-fnet-back: it is the way back of the screen, for whoever leads
+ * there another way (the back of the browser, kept by the app of a flow). A frame inside a
+ * frame, a question in a group under one heading, has no arrow of its own: it gives its way
+ * back to the frame around it, which shows one arrow for both.
+ *
  * The way back and how far are the same things on the next screen. They are marked for a
  * host that changes screens (data-fnet-stays), which then keeps them in their place while
  * the rest of the screen changes. How far starts from what the screen before said, in the
@@ -89,6 +94,16 @@ export const isEmpty = (value) =>
 
 // What sending says when the answer cannot go.
 const MESSAGES = { required: 'Please fill this in.', invalid: 'This answer is not accepted.' };
+
+// How a frame inside a frame tells the one around it about its way back: an event on its
+// element, which goes up the page. The frame around it takes it by saying so on the event.
+const WAY = 'asya-way';
+// And how the frame around asks the ones that were there before it could listen.
+const ASK = 'asya-way-ask';
+
+// Where Enter is a new line, the key that sends with it: Cmd on a Mac, Ctrl elsewhere.
+const onAMac = () => typeof navigator !== 'undefined'
+  && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 
 // The words the frame says itself.
 const LABELS = { back: 'Back', step: 'Step {step} of {of}', count: '{step} / {of}' };
@@ -282,6 +297,68 @@ export default ({ children, ...props }) => {
   // it as it is now, so that what was typed is not lost by looking at the screen before.
   const canGoBack = typeof props.actionBack === 'function';
   const goBack = () => (asks ? props.actionBack(answer.value) : props.actionBack());
+
+  // ONE ARROW. A frame inside a frame gives its way back to the one around it, when that
+  // one takes it; then it shows no arrow itself. The way is given as it is at the moment it
+  // is gone: with the answer as it is then.
+  const ownWay = React.useRef(goBack);
+  ownWay.current = goBack;
+  const [given, setGiven] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const element = frame.current;
+    if (!canGoBack || !element?.parentElement?.closest?.('.asya')) return undefined;
+
+    // The event is made by the page the element is in. Whatever goes wrong with it, the
+    // frame keeps its own arrow.
+    const tell = (back) => {
+      const detail = { back, taken: false };
+      try {
+        const Told = element.ownerDocument.defaultView.CustomEvent;
+        element.dispatchEvent(new Told(WAY, { bubbles: true, detail }));
+      } catch { return false; }
+      return detail.taken;
+    };
+    const give = () => setGiven(tell(() => ownWay.current()));
+    give();
+    element.addEventListener(ASK, give);
+    return () => {
+      element.removeEventListener(ASK, give);
+      tell(null);
+    };
+  }, [canGoBack]);
+
+  // The frame around: it takes the way back of the one frame that is inside it. With
+  // several inside (pieces of flow side by side) each keeps its own arrow.
+  const [innerWay, setInnerWay] = React.useState(null);
+  React.useEffect(() => {
+    const element = frame.current;
+    if (!element) return undefined;
+
+    const hear = (event) => {
+      if (event.target === element) return;
+      event.stopPropagation();
+      const { back } = event.detail;
+      if (back === null) {
+        setInnerWay(now => (now?.from === event.target ? null : now));
+        return;
+      }
+      const inside = [...element.querySelectorAll('.asya')].filter(other => other.parentElement.closest('.asya') === element);
+      if (inside.length !== 1) return;
+      event.detail.taken = true;
+      setInnerWay({ from: event.target, back });
+    };
+    element.addEventListener(WAY, hear);
+
+    // A frame that was drawn inside this one before it could listen is asked to say it again.
+    for (const other of element.querySelectorAll('.asya')) {
+      if (other.parentElement.closest('.asya') !== element) continue;
+      try { other.dispatchEvent(new element.ownerDocument.defaultView.CustomEvent(ASK)); } catch { /* it keeps its arrow */ }
+    }
+    return () => element.removeEventListener(WAY, hear);
+  }, []);
+
+  const showsBack = (canGoBack && !given) || innerWay !== null;
+  const leadBack = () => (innerWay ? innerWay.back() : goBack());
   const labels = { ...LABELS, ...props.labels };
 
   const progressLine = far && (
@@ -295,7 +372,7 @@ export default ({ children, ...props }) => {
   );
 
   const backButton = (
-    <button type="button" className="asya-back" data-fnet-stays="asya-back" aria-label={labels.back} title={labels.back} onClick={goBack}>
+    <button type="button" className="asya-back" data-fnet-stays="asya-back" data-fnet-back="" aria-label={labels.back} title={labels.back} onClick={leadBack}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M19 12H5" />
         <path d="M11 6l-6 6 6 6" />
@@ -303,7 +380,7 @@ export default ({ children, ...props }) => {
     </button>
   );
 
-  const hasHead = !!title || !!description || busy || showsFar || canGoBack;
+  const hasHead = !!title || !!description || busy || showsFar || showsBack;
   const hasBody = !!children || shownControls.length > 0;
 
   return (
@@ -313,7 +390,7 @@ export default ({ children, ...props }) => {
           <div className="asya-head">
             {/* The way back and how far: one line, said first, above the question. Without a
                 way back the line of how far stands alone, as it always did. */}
-            {canGoBack
+            {showsBack
               ? (
                 <div className="asya-way">
                   {backButton}
@@ -372,7 +449,7 @@ export default ({ children, ...props }) => {
                 {/* At a desk, say that Enter sends. */}
                 {asks && answer.hint !== false && (
                   <span className="asya-hint">
-                    {typeof answer.hint === 'string' ? answer.hint : (answer.multiline === true ? 'Ctrl + Enter ↵' : 'press Enter ↵')}
+                    {typeof answer.hint === 'string' ? answer.hint : (answer.multiline === true ? (onAMac() ? '⌘ Enter ↵' : 'Ctrl + Enter ↵') : 'press Enter ↵')}
                   </span>
                 )}
               </div>

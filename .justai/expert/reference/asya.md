@@ -35,6 +35,10 @@ queries:
   - "What does data-fnet-stays on the back arrow and the progress do?"
   - "Why does the frame not animate its arrival under data-fnet-brings?"
   - "How does a form screen show a way back to the question before?"
+  - "Why does a group of questions show only one back arrow?"
+  - "Which back arrow does a frame inside a frame show?"
+  - "What is data-fnet-back on the back arrow?"
+  - "Does the hint say Cmd Enter on a Mac?"
   - "What is actionBack of the Asya frame?"
   - "Why does a screen arrive from above when I go back?"
   - "How does a flow change the title of a form that is already on the screen?"
@@ -341,6 +345,31 @@ does that for its form steps when it says `features: back: true` (the Flownet CL
   Neither moves for a reader who asked for less motion.
 - Where lines run from right to left (`dir="rtl"` around the frame), the arrow points to
   the right. Read from the style sheet; not looked at.
+- **The arrow is marked `data-fnet-back`**: it is the way back of the screen, for whoever
+  leads there another way. The app of a flow that keeps the back of the browser
+  (`@fnet/react-app` 0.1.27, `features: history: true` on the flow) presses it for the
+  person, so going back in the browser takes the answer with it as the arrow does. A form
+  without the frame marks its own button the same way. (From 0.2.8.)
+
+### One arrow
+
+A frame inside a frame is a question under a heading that stays: a group
+(`@fnet/form-group`), where the frame around has the title of the group and the frame
+inside changes with each question. Both can have a way back: the group to the screen
+before it, the question to the question before. There is one arrow, in the head of the
+frame around, and it leads the nearest way: back inside the group while the question has
+one, and out of the group from its first question. (From 0.2.8; before, each frame drew
+its own arrow, the one of the group above its heading and the one of the question above
+the question.)
+
+- **How**: a frame that is inside another and has `actionBack` tells the frame around (an
+  event, `asya-way`, on its element, which goes up the page, also out of a flow that is
+  mounted). The frame around takes it, and the frame inside then draws no arrow. The way
+  is taken as it is at the moment the arrow is pressed: with the answer as it is then.
+- **A frame around without a way back of its own** (a group that is the first screen)
+  shows the arrow as soon as a question inside has one.
+- **Several frames inside one** (pieces of flow side by side) keep their own arrows: the
+  frame around cannot say which one its arrow would mean.
 
 Looked at in Chrome at 390×844, 320×568 and 1280×800 with `?show=way`: three questions,
 back from the second with a word typed and not sent, and forward again with the word still
@@ -375,6 +404,14 @@ the app's `slide`, and without an app, the frame arrives as described.
 | `::view-transition-old/new(fnet-stays-asya-back)`, `(fnet-stays-asya-progress)` | the names the app gives what is marked | the new one at once; fading when only one screen has it |
 
 Before 0.2.7 the whole column arrived as one, the arrow and how far with it.
+
+## The hint beside the button
+
+At a desk a screen that asks says how the keyboard sends: `press Enter ↵`. Where Enter is a
+new line (a field with lines, or `answer.multiline`), it is Enter with a key held: the hint
+says `⌘ Enter ↵` on a Mac (and on an iPhone or iPad with a keyboard) and `Ctrl + Enter ↵`
+elsewhere, from the platform the browser names. Both keys send on every machine. `answer.hint`
+gives other words, or `false` for none. (Before 0.2.8 it said `Ctrl + Enter ↵` everywhere.)
 
 ## The form object
 
