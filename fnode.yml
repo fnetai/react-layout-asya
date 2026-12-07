@@ -34,15 +34,15 @@ commands:
     description: Run the tests on the built package, in a DOM (build first)
     usage: frun test
     steps:
-      - node --test tests/*.test.mjs
+      - fnode node --test ../tests/*.test.mjs
 
   look:
     description: Build the demo page and serve it; open /sizes.html to see six screen sizes at once
     usage: frun look
     steps:
       - fnode build --ftag dev
-      - cp app/sizes.html .workspace/dist/app/esm/sizes.html
-      - bunx serve .workspace/dist/app/esm
+      - fnode node -e "require('node:fs').copyFileSync('../app/sizes.html', 'dist/app/esm/sizes.html')"
+      - fnode app
 
   deploy:
     description: Publish the package to the registry
