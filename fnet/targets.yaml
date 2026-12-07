@@ -1,6 +1,6 @@
 npm-publish:
   type: npm
   enabled: true
-  version: 0.2.6
+  version: 0.2.7
   params:
     name: "@fnet/react-layout-asya"
