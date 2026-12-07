@@ -1,6 +1,7 @@
 import React from 'react';
 
 import "./index.css";
+import { Far, farOf, sameFar } from "./far";
 
 /**
  * Asya: the frame of one screen.
@@ -12,7 +13,9 @@ import "./index.css";
  * What it gets:
  *
  *   title, description   a text, or { value, alignSelf }
- *   progress             true: something is going on; a number from 0 to 1: how far
+ *   progress             true: something is going on; a number from 0 to 1: how far; or a
+ *                        place among steps, { step, of, kind }: step 3 of 9, shown as a line
+ *                        (bar), a line in pieces (steps), dots, the words (count) or a ring
  *   controls             the buttons: [{ title, action, variant, color, focus, disabled }]
  *   actionClick          what a button without an action of its own does: the step is done
  *   form                 an object the frame writes its setters to (setTitle, setControls ...),
@@ -34,7 +37,14 @@ import "./index.css";
  *                        leads back can keep it.
  *   arrived              'back': the person came back to this screen. It then arrives from
  *                        above, as it left; any other screen arrives from below.
- *   labels               { back }: the words of the frame itself, for another language
+ *   labels               { back, step, count }: the words of the frame itself, for another
+ *                        language. step is read out ('Step {step} of {of}'), count is shown
+ *                        ('{step} / {of}')
+ *
+ * The way back and how far are the same things on the next screen. They are marked for a
+ * host that changes screens (data-fnet-stays), which then keeps them in their place while
+ * the rest of the screen changes. How far starts from what the screen before said, in the
+ * same place, and moves to its own.
  */
 
 // A text prop may be the text, or an object that carries it with its place.
@@ -50,11 +60,22 @@ const primaryIndexOf = (controls) => {
   return said === -1 ? 0 : said;
 };
 
-// How far, as a share from 0 to 1. A number above 1 is read as a percentage.
-const shareOf = (progress) => {
-  if (typeof progress !== 'number' || Number.isNaN(progress)) return undefined;
-  const share = progress > 1 ? progress / 100 : progress;
-  return Math.min(1, Math.max(0, share));
+// What the frame that was last drawn in an element said about how far. The frame that
+// takes its place there starts from it.
+const saidIn = new WeakMap();
+
+// A reader who asked for less motion sees how far as it is, at once.
+const mayMove = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// After the screen was drawn once.
+const soon = (run) => {
+  if (typeof requestAnimationFrame !== 'function') {
+    const timer = setTimeout(run, 0);
+    return () => clearTimeout(timer);
+  }
+  let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(run); });
+  return () => cancelAnimationFrame(frame);
 };
 
 /**
@@ -70,7 +91,7 @@ export const isEmpty = (value) =>
 const MESSAGES = { required: 'Please fill this in.', invalid: 'This answer is not accepted.' };
 
 // The words the frame says itself.
-const LABELS = { back: 'Back' };
+const LABELS = { back: 'Back', step: 'Step {step} of {of}', count: '{step} / {of}' };
 
 // A pointer that hovers and is fine: a desk, not a touch screen.
 const atADesk = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -83,7 +104,7 @@ export default ({ children, ...props }) => {
   const [title, setTitle] = React.useState(textOf(props.title));
   const [titleAlignSelf, setTitleAlignSelf] = React.useState(placeOf(props.title, props.titleAlignSelf));
 
-  const [progress, setProgress] = React.useState(textOf(props.progress));
+  const [progress, setProgress] = React.useState(props.progress);
   const [progressAlignSelf, setProgressAlignSelf] = React.useState(placeOf(props.progress, props.progressAlignSelf));
 
   const [description, setDescription] = React.useState(textOf(props.description));
@@ -157,8 +178,39 @@ export default ({ children, ...props }) => {
     ...(containerRowGap ? { '--asya-gap': typeof containerRowGap === 'number' ? `${containerRowGap * 0.5}rem` : containerRowGap } : {})
   };
 
-  const share = shareOf(progress);
-  const busy = progress === true;
+  const far = farOf(progress);
+  const busy = far?.busy === true;
+  const showsFar = !!far && !busy;
+
+  // HOW FAR MOVES. What was said before this, on this screen (a flow changed it) ...
+  const said = React.useRef({ far: undefined, was: undefined });
+  if (!sameFar(said.current.far, far)) said.current = { far, was: said.current.far };
+
+  // ... or by the screen before, in the same place. This screen starts from that, and moves
+  // to its own a moment later.
+  const frame = React.useRef(null);
+  const took = React.useRef(false);
+  const [came, setCame] = React.useState(undefined);
+  const [starting, setStarting] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    const place = frame.current?.parentElement;
+    if (!place) return;
+
+    if (!took.current) {
+      took.current = true;
+      const before = saidIn.get(place);
+      if (showsFar && before && before.kind === far.kind && before.of === far.of && !sameFar(before, far) && mayMove()) {
+        setCame(before);
+        setStarting(true);
+      }
+    }
+
+    if (showsFar) saidIn.set(place, far);
+    else saidIn.delete(place);
+  }, [showsFar, far?.kind, far?.of, far?.step, far?.share]);
+
+  React.useEffect(() => (starting ? soon(() => setStarting(false)) : undefined), [starting]);
 
   // A screen that asks: its answer, and what is said when the answer cannot go.
   const answer = props.answer;
@@ -226,28 +278,24 @@ export default ({ children, ...props }) => {
     content.current?.querySelector('input, textarea, select, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
   }, []);
 
-  const progressLine = (
-    <div
-      className="asya-progress"
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={share !== undefined ? Math.round(share * 100) : undefined}
-      data-busy={busy ? '' : undefined}
-      style={{ alignSelf: progressAlignSelf, ...(share !== undefined ? { '--asya-progress-value': `${share * 100}%` } : {}) }}
-    >
-      <span />
-    </div>
-  );
-
   // The way back: given by whoever shows the screens in a row (a flow). The answer goes with
   // it as it is now, so that what was typed is not lost by looking at the screen before.
   const canGoBack = typeof props.actionBack === 'function';
   const goBack = () => (asks ? props.actionBack(answer.value) : props.actionBack());
   const labels = { ...LABELS, ...props.labels };
 
+  const progressLine = far && (
+    <Far
+      far={far}
+      start={starting ? came : undefined}
+      was={said.current.was ?? came}
+      alignSelf={progressAlignSelf}
+      labels={labels}
+    />
+  );
+
   const backButton = (
-    <button type="button" className="asya-back" aria-label={labels.back} title={labels.back} onClick={goBack}>
+    <button type="button" className="asya-back" data-fnet-stays="asya-back" aria-label={labels.back} title={labels.back} onClick={goBack}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M19 12H5" />
         <path d="M11 6l-6 6 6 6" />
@@ -255,11 +303,11 @@ export default ({ children, ...props }) => {
     </button>
   );
 
-  const hasHead = !!title || !!description || busy || share !== undefined || canGoBack;
+  const hasHead = !!title || !!description || busy || showsFar || canGoBack;
   const hasBody = !!children || shownControls.length > 0;
 
   return (
-    <section className="asya" style={frameStyle}>
+    <section ref={frame} className="asya" style={frameStyle}>
       <div className="asya-column" style={columnStyle} data-split={hasHead && !!children ? '' : undefined} data-arrived={props.arrived === 'back' ? 'back' : undefined}>
         {hasHead && (
           <div className="asya-head">
@@ -269,10 +317,10 @@ export default ({ children, ...props }) => {
               ? (
                 <div className="asya-way">
                   {backButton}
-                  {share !== undefined && !busy && progressLine}
+                  {showsFar && progressLine}
                 </div>
               )
-              : (share !== undefined && !busy && progressLine)}
+              : (showsFar && progressLine)}
 
             {title && (
               <h1 className="asya-title" style={{ alignSelf: titleAlignSelf }}>{title}</h1>

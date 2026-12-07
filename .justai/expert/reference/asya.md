@@ -13,8 +13,9 @@ summary: |
   The reference for `@fnet/react-layout-asya`, the frame of one screen of a Flownet form: a
   title, a few words, the content and the buttons, at a size a person can read on a phone held
   either way, a tablet and a desk. It covers what the frame is for and its three rules, the
-  parts of a screen, every prop, the buttons, progress, the way back to the screen before,
-  the form object a flow changes a shown screen with, the custom properties that set the look, the measured sizes at six
+  parts of a screen, every prop, the buttons, progress and the five ways it is shown (a
+  line, steps, dots, a count, a ring), the way back to the screen before, what stays in its
+  place while a host changes screens, the form object a flow changes a shown screen with, the custom properties that set the look, the measured sizes at six
   screens, what changed from 0.1, the limits and how to look at it.
 
 queries:
@@ -27,6 +28,12 @@ queries:
   - "How do I change the colours of a Flownet form?"
   - "How do I make a form dark?"
   - "How do I show how far the user is in a form?"
+  - "How do I show progress as dots, steps, a count or a ring instead of a bar?"
+  - "How do I show step 3 of 9 on a form screen?"
+  - "What kinds of progress does the Asya frame have?"
+  - "Why does the progress of a form move from the value of the screen before?"
+  - "What does data-fnet-stays on the back arrow and the progress do?"
+  - "Why does the frame not animate its arrival under data-fnet-brings?"
   - "How does a form screen show a way back to the question before?"
   - "What is actionBack of the Asya frame?"
   - "Why does a screen arrive from above when I go back?"
@@ -59,6 +66,12 @@ queries:
   - "actionAnswer"
   - "press Enter hint"
   - "asya-field asya-option asya-options asya-key asya-label"
+  - "progress step of kind"
+  - "progress kind bar steps dots count ring"
+  - "page control dots"
+  - "data-fnet-stays asya-back asya-progress"
+  - "data-fnet-brings"
+  - "labels step count"
 
   # Imperative/task forms
   - "Lay out one screen of a form"
@@ -147,14 +160,14 @@ Only what there is gets drawn: a screen with a title and nothing else has no bod
 | --- | --- |
 | `title` | the question or the heading: a text, or `{ value, alignSelf }` |
 | `description` | a few words under it: a text, or `{ value, alignSelf }` |
-| `progress` | a number from 0 to 1 (how far; above 1 it is read as a percentage), or `true` (something is going on) |
+| `progress` | a number from 0 to 1 (how far; above 1 it is read as a percentage), `true` (something is going on), or a place among steps: `{ step, of, kind }` (see "Progress") |
 | `controls` | the buttons, a list (see below) |
 | `actionClick` | what a button without an action of its own does. A flow passes the function that says "this step is done" |
 | `answer` | on a screen that asks: what the answer is and when it may be sent (see "A screen that asks") |
 | `actionAnswer` | what sending the answer does. A flow passes the function that says "this step is done, and this is its answer" |
 | `actionBack` | what going back does. When it is given, the frame shows the way back (see "A way back") |
 | `arrived` | `back`: the person came back to this screen, and it arrives from above |
-| `labels` | `{ back }`: the words the frame says itself, for another language |
+| `labels` | `{ back, step, count }`: the words the frame says itself, for another language. `step` is read out (`Step {step} of {of}`), `count` is shown (`{step} / {of}`) |
 | `form` | an object the frame writes its setters to (see "The form object") |
 | `layout` | where the parts sit: `{ container: { justifyContent, alignItems, rowGap, color, backgroundColor, overflow }, content: { alignSelf, flexGrow, overflow } }` |
 | `children` | the content |
@@ -254,6 +267,57 @@ What the frame does with it:
 
 The line has the role `progressbar`, with `aria-valuenow` when there is a number.
 
+### A place among steps
+
+A line that fills says a share. Questions are counted, though, and a person asks "which one
+am I at, of how many". `progress` can say that, and how to show it (from 0.2.7):
+
+```js
+progress: { step: 3, of: 9, kind: 'dots' }
+```
+
+| `kind` | Draws |
+| --- | --- |
+| `bar` (or none) | the line that fills, two ninths full: the steps that are behind |
+| `steps` | a line in nine pieces, the first three filled: up to the step the person is at |
+| `dots` | a dot for each step. The one the person is at is longer and in the accent colour, the ones behind are darker than the ones ahead |
+| `count` | the words `3 / 9`, the number in the ink and the rest quieter |
+| `ring` | a ring 2rem across that closes with the share, with the step in it |
+
+- **`step` counts from 1**, and `of` is the number of steps. The share that is read out
+  (`aria-valuenow`) is the steps behind: `(step - 1) / of`. A screen reader also hears the
+  place in words: `aria-valuetext="Step 3 of 9"` (`labels.step`).
+- **Every step done** is said as a share with the number of steps: `{ value: 1, of: 9, kind }`.
+  Then every piece is filled, no dot is the long one, the count says `9 / 9`, and the ring
+  holds a tick that is drawn when it has closed.
+- **Many steps as dots**: above nine, seven dots are seen at a time. The row moves along
+  under that window so that the one the person is at stays in the middle, and at an edge
+  with more dots behind it the last two get smaller, as the page dots of a phone do.
+- **A kind needs `of`.** `{ value: 0.5, kind: 'dots' }` has no steps to draw and is the
+  line. A kind the frame does not know is the line too.
+- `dots`, `count` and `ring` are as wide as they are and stand where the line starts: beside
+  the arrow of the way back, or alone above the title.
+- The words of `count` are `labels.count` (`'{step} / {of}'`); the number is where `{step}`
+  is, so `'Soru {step} / {of}'` works.
+
+### It moves from where it was
+
+A screen takes the place of another, and how far was already on the one before. The new
+frame starts from that and moves to its own: the line grows, the pieces fill one after
+another, the long dot gives its length to the next, the number rolls up (down when the
+person went back), the ring closes further.
+
+- **How it knows**: the frame remembers what the last frame drawn in the same element said
+  (the element its `section` is a child of: where a flow's app puts each form). Same `kind`
+  and same `of`, another place: it starts from there. Anything else, or no frame before it:
+  it is simply drawn.
+- A flow that changes the number on a shown screen (`form.setProgress`) moves it the same
+  way.
+- Not for a reader who asked for less motion, and not where the page cannot say whether one
+  did (no `matchMedia`): how far is then drawn as it is.
+- What is read out is never the starting value: `aria-valuenow` and `aria-valuetext` say
+  where the person is from the first drawing.
+
 ## A way back
 
 Screens that follow one another can have a way back. The frame does not know what came
@@ -281,6 +345,36 @@ does that for its form steps when it says `features: back: true` (the Flownet CL
 Looked at in Chrome at 390×844, 320×568 and 1280×800 with `?show=way`: three questions,
 back from the second with a word typed and not sent, and forward again with the word still
 there.
+
+## What stays, and who brings the screen in
+
+Two things about a host that changes screens, a flow's app (`@fnet/react-app` 0.1.26 or
+later). The frame only marks and yields; without such a host nothing here does anything.
+
+**What stays.** The arrow of the way back and how far are the same things on the next
+screen. The frame marks them: `data-fnet-stays="asya-back"` on the arrow,
+`data-fnet-stays="asya-progress"` on how far (not on the moving line of "something is going
+on"). The app gives a marked thing a name of its own in the view transition
+(`fnet-stays-<key>`), so it is not part of the picture of the screen that slides or fades
+away: it holds its place, or glides to its new one (how far is shorter on the first screen
+with an arrow), while the question changes under it. The style sheet of the frame says how
+they change: when both screens have the thing, the new one is there at once and moves
+itself (see "It moves from where it was"); one that only the old or only the new screen has
+fades.
+
+**Who brings the screen in.** A screen arrives gently: its title, then its words (40 ms
+later), then what is asked (80 ms), each rising 0.75rem while it fades in; from above when
+`arrived: 'back'`. The arrow and how far do not arrive, since they stay. When the app
+brings the screen in with a transition of its own (push, zoom, cards ...) it says so on its
+element (`data-fnet-brings`), and the frame then does not arrive on its own as well. With
+the app's `slide`, and without an app, the frame arrives as described.
+
+| The style sheet reads | Set by | Does |
+| --- | --- | --- |
+| `[data-fnet-brings] .asya-column` | the app, on its element | no arrival of the frame's own (`--asya-arrive: none`) |
+| `::view-transition-old/new(fnet-stays-asya-back)`, `(fnet-stays-asya-progress)` | the names the app gives what is marked | the new one at once; fading when only one screen has it |
+
+Before 0.2.7 the whole column arrived as one, the arrow and how far with it.
 
 ## The form object
 
@@ -454,6 +548,15 @@ until it asks for `^0.2`. The props are the same; what a form has to look at whe
 - **Safe areas inside an iframe are zero.** `env(safe-area-inset-*)` does not reach a
   document in a frame from another address.
 - **A browser without container queries** (before 2023) is not supported.
+- **How far starts from the frame before it in the same element only.** A form that wraps
+  the frame in an element of its own gives each screen a new place: how far is then drawn
+  as it is, without moving.
+- **The dots of many steps do not say how many there are.** Seven are seen; `count` or
+  `ring` says the number.
+- **The ring holds two digits.** From step 100 it is drawn without a number.
+- Not looked at while it moves: the tool that looks at the page gives no picture during a
+  view transition. The end states of every kind were looked at in Chrome, and the values
+  half way were read from the page.
 - Not measured: a real phone (Chrome's phone sizes were used, which have no notch and no
   browser bars), a screen reader, right-to-left text.
 
@@ -462,4 +565,4 @@ until it asks for `^0.2`. The props are the same; what a form has to look at whe
 | Command | Does |
 | --- | --- |
 | `fnode build`, then `frun test` | `tests/frame.test.mjs` on the built package: screens drawn into a DOM, questions typed into and sent |
-| `frun look` | builds the demo page (`app/index.js`) and serves it. `/sizes.html` shows it at six screen sizes at once; `?show=welcome`, `question`, `choice`, `lines`, `long`, `busy`, `steps`, `way` picks the screen |
+| `frun look` | builds the demo page (`app/index.js`) and serves it. `/sizes.html` shows it at six screen sizes at once; `?show=welcome`, `question`, `choice`, `lines`, `long`, `busy`, `steps`, `way`, `far` picks the screen. `?show=way&kind=dots&of=6` shows questions in a row with that kind of how far; `?show=far&of=14` shows the five kinds side by side, moved by two buttons |

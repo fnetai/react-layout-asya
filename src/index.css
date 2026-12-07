@@ -27,6 +27,9 @@
   --asya-line: rgba(0, 0, 0, 0.16);
   --asya-danger: #d70015;
 
+  /* How things move: quick to start, long to settle, without a bounce. */
+  --asya-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
   --asya-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --asya-radius: 0.875rem;
 
@@ -380,13 +383,204 @@ textarea.asya-field {
   transform: scaleX(-1);
 }
 
-.asya-progress > span {
+/* The line that fills. (The other kinds, below, are made of other parts.) */
+.asya-progress:not([data-kind]) > span {
   display: block;
   block-size: 100%;
   inline-size: var(--asya-progress-value, 0%);
   border-radius: inherit;
   background: var(--asya-accent);
-  transition: inline-size 300ms ease;
+  transition: inline-size 500ms var(--asya-ease);
+}
+
+/*
+ * HOW FAR, in other ways than a line that fills (data-kind). Each of them moves from what
+ * the screen before said to what this one says.
+ */
+
+/* steps: a line in pieces, one for each step. The pieces fill one after another. */
+.asya-progress[data-kind="steps"] {
+  display: flex;
+  column-gap: 0.25rem;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+
+.asya-progress[data-kind="steps"] > i {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--asya-quiet);
+  overflow: hidden;
+}
+
+.asya-progress[data-kind="steps"] > i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--asya-accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 450ms var(--asya-ease);
+  transition-delay: calc(var(--asya-order, 0) * 60ms);
+}
+
+[dir="rtl"] .asya-progress[data-kind="steps"] > i::after {
+  transform-origin: 100% 50%;
+}
+
+.asya-progress[data-kind="steps"] > i[data-on]::after {
+  transform: none;
+}
+
+/* dots, count and ring are as wide as they are, and stand where the line starts. */
+.asya-progress[data-kind="dots"],
+.asya-progress[data-kind="count"],
+.asya-progress[data-kind="ring"] {
+  inline-size: auto;
+  block-size: auto;
+  border-radius: 0;
+  background: none;
+}
+
+.asya-way > .asya-progress[data-kind="dots"],
+.asya-way > .asya-progress[data-kind="count"],
+.asya-way > .asya-progress[data-kind="ring"] {
+  flex: none;
+}
+
+/*
+ * dots: a dot for each step, and the one the person is at is longer. With many steps a few
+ * are seen at a time: the row moves along under a window, and the dots at an edge that has
+ * more behind it get smaller.
+ */
+.asya-progress[data-kind="dots"] {
+  padding-block: 0.5rem;
+  overflow: hidden;
+}
+
+/* The window: six dots, the long one and the gaps between them. */
+.asya-progress[data-kind="dots"][data-windowed] {
+  inline-size: 6.375rem;
+}
+
+.asya-dots {
+  display: flex;
+  align-items: center;
+  column-gap: 0.5rem;
+  /* A dot and its gap, for each dot that is out of the window before the first seen. */
+  transform: translateX(calc(var(--asya-dots-first, 0) * -0.875rem));
+  transition: transform 500ms var(--asya-ease);
+}
+
+[dir="rtl"] .asya-dots {
+  transform: translateX(calc(var(--asya-dots-first, 0) * 0.875rem));
+}
+
+.asya-dots > i {
+  flex: none;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: 999px;
+  background: var(--asya-line);
+  transition: inline-size 500ms var(--asya-ease), background-color 300ms ease, transform 500ms var(--asya-ease), opacity 300ms ease;
+}
+
+.asya-dots > i[data-done] {
+  background: color-mix(in srgb, var(--asya-ink) 45%, transparent);
+}
+
+.asya-dots > i[data-now] {
+  inline-size: 1.125rem;
+  background: var(--asya-accent);
+}
+
+.asya-dots > i[data-far="1"] { transform: scale(0.7); }
+.asya-dots > i[data-far="2"] { transform: scale(0.4); }
+.asya-dots > i[data-far="out"] { transform: scale(0); opacity: 0; }
+
+/* count: the words. The number is the ink; what is around it is quieter. */
+.asya-progress[data-kind="count"] {
+  overflow: hidden;
+}
+
+.asya-count {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: pre;
+  font-size: var(--asya-small);
+  line-height: 1.5rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--asya-ink-soft);
+}
+
+.asya-count > b {
+  position: relative;
+  display: inline-block;
+  font-weight: 600;
+  color: var(--asya-ink);
+}
+
+.asya-count > b > span {
+  display: inline-block;
+}
+
+/* ring: a small ring that closes, with the step in it. Closed, it holds a tick. */
+.asya-progress[data-kind="ring"] {
+  position: relative;
+  inline-size: 2rem;
+  block-size: 2rem;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+
+.asya-progress[data-kind="ring"] > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+}
+
+.asya-ring-track {
+  stroke: var(--asya-quiet);
+  stroke-width: 3;
+}
+
+.asya-ring-arc {
+  stroke: var(--asya-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 600ms var(--asya-ease), opacity 200ms ease;
+}
+
+/* A round end is drawn also for an arc of no length: an empty ring has no arc. */
+.asya-ring-arc[data-empty] {
+  opacity: 0;
+}
+
+.asya-ring-tick {
+  stroke: var(--asya-accent);
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+.asya-ring-step {
+  position: relative;
+  font-size: var(--asya-small);
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--asya-ink);
 }
 
 .asya-progress[data-busy] > span {
@@ -544,10 +738,43 @@ textarea.asya-field {
   padding: 0;
 }
 
-/* Screens change; a screen arrives gently. Not for a reader who asked for less motion. */
+/*
+ * Screens change; a screen arrives gently: its title, then its words, then what is asked.
+ * The way back and how far do not arrive. They are the same things on the next screen, and
+ * a host that changes screens keeps them in their place (below).
+ *
+ * Not for a reader who asked for less motion, and not where the host brings the screen in
+ * itself (it says so on its element: data-fnet-brings).
+ */
+.asya-column {
+  --asya-arrive: asya-arrive;
+}
+
+/* A screen the person came back to arrives from where it went: from above. */
+.asya-column[data-arrived="back"] {
+  --asya-arrive: asya-arrive-back;
+}
+
+[data-fnet-brings] .asya-column {
+  --asya-arrive: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .asya-column {
-    animation: asya-arrive 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  .asya-head > .asya-title,
+  .asya-head > .asya-description,
+  .asya-head > .asya-progress[data-busy],
+  .asya-column > .asya-body {
+    animation: 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-name: var(--asya-arrive);
+  }
+
+  .asya-head > .asya-description,
+  .asya-head > .asya-progress[data-busy] {
+    animation-delay: 40ms;
+  }
+
+  .asya-column > .asya-body {
+    animation-delay: 80ms;
   }
 
   @keyframes asya-arrive {
@@ -555,15 +782,81 @@ textarea.asya-field {
     to { opacity: 1; transform: none; }
   }
 
-  /* A screen the person came back to arrives from where it went: from above. */
-  .asya-column[data-arrived="back"] {
-    animation-name: asya-arrive-back;
-  }
-
   @keyframes asya-arrive-back {
     from { opacity: 0; transform: translateY(-0.75rem); }
     to { opacity: 1; transform: none; }
   }
+
+  /* count: the number rolls to the next one, up when the person goes on, down when back. */
+  .asya-count > b[data-rolls] {
+    --asya-roll: 100%;
+  }
+
+  .asya-count > b[data-rolls="down"] {
+    --asya-roll: -100%;
+  }
+
+  .asya-count > b[data-rolls] > span {
+    animation: asya-roll-in 450ms var(--asya-ease) both;
+  }
+
+  .asya-count > b[data-rolls]::before {
+    content: attr(data-was);
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    animation: asya-roll-out 450ms var(--asya-ease) both;
+  }
+
+  @keyframes asya-roll-in {
+    from { opacity: 0; transform: translateY(var(--asya-roll)); }
+  }
+
+  @keyframes asya-roll-out {
+    to { opacity: 0; transform: translateY(calc(var(--asya-roll) * -1)); }
+  }
+
+  /* ring: the tick is drawn when the ring has closed. */
+  .asya-ring-tick {
+    animation: asya-tick 400ms 350ms var(--asya-ease) both;
+  }
+
+  @keyframes asya-tick {
+    from { stroke-dashoffset: 1; }
+  }
+}
+
+/*
+ * WHAT STAYS. A host that changes screens with a view transition gives each thing marked
+ * data-fnet-stays="<key>" the name fnet-stays-<key>, on the screen that goes and on the one
+ * that comes: the browser then moves it from its place on the one to its place on the
+ * other. The way back and how far are such things. When both screens have them, the new one
+ * is there at once (how far moves itself); one that only the old or only the new screen has
+ * fades, as the browser does it.
+ */
+::view-transition-old(fnet-stays-asya-progress),
+::view-transition-old(fnet-stays-asya-back) {
+  display: none;
+}
+
+::view-transition-new(fnet-stays-asya-progress),
+::view-transition-new(fnet-stays-asya-back) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(fnet-stays-asya-progress):only-child,
+::view-transition-old(fnet-stays-asya-back):only-child {
+  display: block;
+}
+
+::view-transition-new(fnet-stays-asya-progress):only-child,
+::view-transition-new(fnet-stays-asya-back):only-child {
+  animation: asya-stays-comes 300ms ease both;
+}
+
+@keyframes asya-stays-comes {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

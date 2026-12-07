@@ -10,8 +10,10 @@ import Layout from "../src";
 //   busy      something is going on
 //   steps     how far, as a number, changed by the buttons through the form object
 //   lines     a field with lines: Enter is a new line, Ctrl or Cmd with Enter sends
-//   way       three questions in a row with a way back and how far: the answers come back,
-//             and a screen the person came back to arrives from above
+//   way       questions in a row with a way back and how far: the answers come back,
+//             and a screen the person came back to arrives from above. How far is shown as
+//             &kind=bar|steps|dots|count|ring, among &of=<number> questions (5)
+//   far       every way of showing how far, side by side, moved by two buttons
 
 const shows = {
   welcome: () => (
@@ -92,19 +94,23 @@ const shows = {
   ),
 
   way: () => {
-    const questions = ["What should we call you?", "Where do you live?", "What do you do?"];
+    const query = new URLSearchParams(window.location.search);
+    const kind = query.get("kind") || "bar";
+    const of = Math.max(2, Number(query.get("of")) || 5);
+    const asked = ["What should we call you?", "Where do you live?", "What do you do?", "How did you hear about us?", "Anything else?"];
+    const questions = Array.from({ length: of }, (_, index) => asked[index % asked.length]);
     const [at, setAt] = React.useState(0);
     const [arrived, setArrived] = React.useState(undefined);
-    const [answers, setAnswers] = React.useState(["", "", ""]);
+    const [answers, setAnswers] = React.useState(questions.map(() => ""));
     const keep = (value) => setAnswers(now => now.map((old, index) => (index === at ? (value ?? "") : old)));
     const Question = () => {
       const [value, setValue] = React.useState(answers[at]);
       return (
         <Layout
           title={questions[at]}
-          progress={at / questions.length}
+          progress={{ step: at + 1, of, kind }}
           arrived={arrived}
-          answer={{ value, required: true }}
+          answer={{ value }}
           actionAnswer={(sent) => { keep(sent); setArrived(undefined); setAt(Math.min(questions.length - 1, at + 1)); }}
           actionBack={at > 0 ? (now) => { keep(now); setArrived("back"); setAt(at - 1); } : undefined}
         >
@@ -114,6 +120,32 @@ const shows = {
     };
     // A new screen for each question, as a flow shows them.
     return <Question key={`${at}:${arrived}`} />;
+  },
+
+  far: () => {
+    const of = Math.max(2, Number(new URLSearchParams(window.location.search).get("of")) || 9);
+    // One step past the last: every step is behind.
+    const [step, setStep] = React.useState(1);
+    const done = step > of;
+    const kinds = ["bar", "steps", "dots", "count", "ring"];
+    const controls = React.useMemo(() => [
+      { title: "Next", action: () => setStep(now => Math.min(of + 1, now + 1)) },
+      { title: "Back", action: () => setStep(now => Math.max(1, now - 1)) }
+    ], []);
+    return (
+      <Layout title="How far" description="One place among the steps, said in five ways. The buttons move it." controls={controls}>
+        <div style={{ display: "grid", rowGap: "1.25rem" }}>
+          {kinds.map(kind => (
+            <div key={kind} style={{ display: "grid", gridTemplateColumns: "4rem 1fr", alignItems: "center", columnGap: "1rem" }}>
+              <span className="asya-label" style={{ margin: 0 }}>{kind}</span>
+              {/* A frame inside the frame is content: only its line of how far is given. A new
+                  frame for each step, as a flow shows a new screen: it starts from the one before. */}
+              <Layout key={step} progress={done ? { value: 1, of, kind } : { step, of, kind }} />
+            </div>
+          ))}
+        </div>
+      </Layout>
+    );
   },
 
   steps: () => {
