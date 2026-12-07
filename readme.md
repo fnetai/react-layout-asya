@@ -25,6 +25,9 @@ import Layout from '@fnet/react-layout-asya';
   44 points high.
 - **A screen that asks says what its answer is** (`answer={{ value, required, validate }}`),
   and the frame sends it: with the next step or Enter, not while it is empty or not valid.
+- **How far is a share or a place among steps**: `progress={0.4}` is a line that fills;
+  `progress={{ step: 3, of: 9, kind: 'dots' }}` is shown as `bar`, `steps`, `dots`, `count`
+  or `ring`, and moves from what the screen before said to its own.
 - **A phone held upright** starts near the top, clear of the keyboard; **held sideways**, the
   words go left and the answer right.
 - **The look is custom properties**: `--asya-accent`, `--asya-bg`, `--asya-ink` and the rest.

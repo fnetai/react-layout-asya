@@ -458,6 +458,149 @@ test('a screen that only says something: back without an answer; other words; ar
   assert.deepEqual(calls, [[]]);
 
   const css = [...document.querySelectorAll('style')].map(style => style.textContent).join('\n');
-  assert.match(css, /\.asya-column\[data-arrived="?back"?\]\s*\{[^}]*animation-name:\s*asya-arrive-back/);
+  assert.match(css, /\.asya-column\[data-arrived="?back"?\]\s*\{[^}]*--asya-arrive:\s*asya-arrive-back/);
   await screen.remove();
 });
+
+// ── How far, in other ways than a line ──────────────────────────────────────────────────────
+
+test('how far as a place among steps: { step, of } is a share, and is read out in words', async () => {
+  const screen = await draw(h(Layout, { title: 'T', progress: { step: 3, of: 9 } }));
+  const bar = q('.asya-progress');
+  assert.equal(bar.getAttribute('aria-valuenow'), '22', 'two of nine are behind');
+  assert.equal(bar.getAttribute('aria-valuetext'), 'Step 3 of 9');
+  assert.equal(bar.hasAttribute('data-kind'), false, 'without a kind it is the line, as a number is');
+  assert.equal(bar.style.getPropertyValue('--asya-progress-value'), `${(2 / 9) * 100}%`);
+  assert.equal(bar.children.length, 1);
+  await screen.remove();
+});
+
+test('steps: a piece for each step, filled up to the one the person is at', async () => {
+  let screen = await draw(h(Layout, { title: 'T', progress: { step: 3, of: 5, kind: 'steps' } }));
+  assert.equal(q('.asya-progress').dataset.kind, 'steps');
+  assert.deepEqual(all('.asya-progress > i').map(piece => piece.hasAttribute('data-on')), [true, true, true, false, false]);
+  await screen.remove();
+
+  // A share with the number of steps (the last screen of a flow says 1): as many as are done.
+  screen = await draw(h(Layout, { title: 'T', progress: { value: 1, of: 5, kind: 'steps' } }));
+  assert.equal(all('.asya-progress > i[data-on]').length, 5);
+  assert.equal(q('.asya-progress').getAttribute('aria-valuenow'), '100');
+  assert.equal(q('.asya-progress').getAttribute('aria-valuetext'), null);
+  await screen.remove();
+});
+
+test('dots: the one the person is at is marked; with many steps a few are seen, and the edges get smaller', async () => {
+  let screen = await draw(h(Layout, { title: 'T', progress: { step: 2, of: 4, kind: 'dots' } }));
+  let dots = all('.asya-dots > i');
+  assert.deepEqual(dots.map(dot => dot.hasAttribute('data-now')), [false, true, false, false]);
+  assert.deepEqual(dots.map(dot => dot.hasAttribute('data-done')), [true, false, false, false]);
+  assert.equal(q('.asya-progress').hasAttribute('data-windowed'), false);
+  await screen.remove();
+
+  screen = await draw(h(Layout, { title: 'T', progress: { step: 8, of: 20, kind: 'dots' } }));
+  dots = all('.asya-dots > i');
+  assert.equal(q('.asya-progress').hasAttribute('data-windowed'), true);
+  assert.equal(q('.asya-dots').style.getPropertyValue('--asya-dots-first'), '4', 'the row has moved four dots along');
+  assert.deepEqual(dots.map(dot => dot.dataset.far ?? '-'),
+    [...Array(4).fill('out'), '2', '1', '-', '-', '-', '1', '2', ...Array(9).fill('out')], 'seven are seen, out of twenty');
+  assert.equal(dots.findIndex(dot => dot.hasAttribute('data-now')), 7, 'the one the person is at is in the middle of what is seen');
+  await screen.remove();
+
+  // At the start nothing is behind the first dot: only the far edge gets smaller.
+  screen = await draw(h(Layout, { title: 'T', progress: { step: 1, of: 20, kind: 'dots' } }));
+  assert.deepEqual(all('.asya-dots > i').slice(0, 8).map(dot => dot.dataset.far ?? '-'), ['-', '-', '-', '-', '-', '1', '2', 'out']);
+  await screen.remove();
+});
+
+test('count: the words, and other words for another language', async () => {
+  let screen = await draw(h(Layout, { title: 'T', progress: { step: 3, of: 9, kind: 'count' } }));
+  assert.equal(q('.asya-count').textContent, '3 / 9');
+  assert.equal(q('.asya-count').getAttribute('aria-hidden'), 'true', 'read out once, by the progressbar');
+  assert.equal(q('.asya-progress').getAttribute('aria-valuetext'), 'Step 3 of 9');
+  await screen.remove();
+
+  screen = await draw(h(Layout, { title: 'T', progress: { step: 3, of: 9, kind: 'count' }, labels: { count: 'Soru {step} / {of}', step: '{of} sorudan {step}.' } }));
+  assert.equal(q('.asya-count').textContent, 'Soru 3 / 9');
+  assert.equal(q('.asya-progress').getAttribute('aria-valuetext'), '9 sorudan 3.');
+  await screen.remove();
+});
+
+test('ring: closes with the share, holds the step, and a tick when it is closed', async () => {
+  let screen = await draw(h(Layout, { title: 'T', progress: { step: 3, of: 4, kind: 'ring' } }));
+  assert.equal(q('.asya-ring-step').textContent, '3');
+  assert.equal(q('.asya-ring-arc').style.strokeDashoffset, '50');
+  assert.equal(q('.asya-ring-tick'), null);
+  await screen.remove();
+
+  screen = await draw(h(Layout, { title: 'T', progress: { step: 1, of: 4, kind: 'ring' } }));
+  assert.equal(q('.asya-ring-arc').hasAttribute('data-empty'), true, 'an empty ring has no arc');
+  await screen.remove();
+
+  screen = await draw(h(Layout, { title: 'T', progress: { value: 1, of: 4, kind: 'ring' } }));
+  assert.ok(q('.asya-ring-tick'));
+  assert.equal(q('.asya-ring-step'), null);
+  await screen.remove();
+});
+
+test('a kind needs the number of steps; a kind the frame does not know is the line', async () => {
+  let screen = await draw(h(Layout, { title: 'T', progress: { value: 0.5, kind: 'dots' } }));
+  assert.equal(q('.asya-progress').hasAttribute('data-kind'), false);
+  assert.equal(q('.asya-progress').getAttribute('aria-valuenow'), '50');
+  await screen.remove();
+
+  screen = await draw(h(Layout, { title: 'T', progress: { step: 2, of: 4, kind: 'spiral' } }));
+  assert.equal(q('.asya-progress').hasAttribute('data-kind'), false);
+  assert.equal(q('.asya-progress').getAttribute('aria-valuenow'), '25');
+  await screen.remove();
+});
+
+test('the way back and how far are marked as what stays; something going on is not', async () => {
+  let screen = await draw(h(Layout, { title: 'T', progress: { step: 2, of: 4, kind: 'dots' }, actionBack: () => {} }));
+  assert.equal(q('.asya-back').getAttribute('data-fnet-stays'), 'asya-back');
+  assert.equal(q('.asya-progress').getAttribute('data-fnet-stays'), 'asya-progress');
+  await screen.remove();
+
+  screen = await draw(h(Layout, { title: 'T', progress: true }));
+  assert.equal(q('.asya-progress').hasAttribute('data-fnet-stays'), false);
+  await screen.remove();
+
+  const css = [...document.querySelectorAll('style')].map(style => style.textContent).join('\n');
+  assert.match(css, /::view-transition-old\(fnet-stays-asya-progress\)/);
+  assert.match(css, /\[data-fnet-brings\] \.asya-column\s*\{[^}]*--asya-arrive:\s*none/, 'a host that brings the screen in is not doubled by the frame');
+});
+
+test('how far moves from what the screen before said, in the same place, to its own', async () => {
+  const place = document.createElement('div');
+  document.body.appendChild(place);
+  const { createRoot } = await import('./env.mjs');
+  const root = createRoot(place);
+  const frames = () => new Promise(done => setTimeout(done, 30));
+  // A reader who did not ask for less motion (without an answer to that, nothing moves).
+  const hadMedia = window.matchMedia;
+  window.matchMedia = () => ({ matches: false });
+
+  // A screen, and then another in its place, as a flow shows them.
+  await act(async () => root.render(h(Layout, { key: 1, title: 'One', progress: { step: 1, of: 4, kind: 'steps' } })));
+  assert.equal(all('.asya-progress > i[data-on]').length, 1);
+
+  await act(async () => root.render(h(Layout, { key: 2, title: 'Two', progress: { step: 3, of: 4, kind: 'steps' } })));
+  assert.equal(q('.asya-progress').getAttribute('aria-valuetext'), 'Step 3 of 4', 'what is read out is where the person is');
+  assert.equal(all('.asya-progress > i[data-on]').length, 1, 'it starts from what the screen before said');
+
+  await act(async () => { await frames(); });
+  const pieces = all('.asya-progress > i');
+  assert.equal(pieces.filter(piece => piece.hasAttribute('data-on')).length, 3, 'and moves to its own');
+  assert.deepEqual(pieces.map(piece => piece.style.getPropertyValue('--asya-order')), ['', '', '1', '2'], 'the pieces that change follow one another');
+
+  // count: the number of before is kept beside the new one, to roll away.
+  await act(async () => root.render(h(Layout, { key: 3, title: 'Three', progress: { step: 2, of: 4, kind: 'count' } })));
+  assert.equal(q('.asya-count > b').hasAttribute('data-rolls'), false, 'another kind does not start from the one before');
+  await act(async () => root.render(h(Layout, { key: 4, title: 'Four', progress: { step: 1, of: 4, kind: 'count' } })));
+  assert.equal(q('.asya-count > b').dataset.rolls, 'down');
+  assert.equal(q('.asya-count > b').dataset.was, '2');
+  assert.equal(q('.asya-count').textContent, '1 / 4', 'the number of before is no text on the screen');
+
+  await act(async () => { root.unmount(); place.remove(); });
+  window.matchMedia = hadMedia;
+});
+
