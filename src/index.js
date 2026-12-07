@@ -25,6 +25,16 @@ import "./index.css";
  *
  *   answer               { value, required, validate, multiline, messages, hint }
  *   actionAnswer         what sending does: the step is done, and this is its answer
+ *
+ * A screen that is one of several in a row can have a way back:
+ *
+ *   actionBack           what going back does. When it is given, the frame shows the way back
+ *                        above the question, beside how far. On a screen that asks it is
+ *                        called with the answer as it is now, sent or not, so that whoever
+ *                        leads back can keep it.
+ *   arrived              'back': the person came back to this screen. It then arrives from
+ *                        above, as it left; any other screen arrives from below.
+ *   labels               { back }: the words of the frame itself, for another language
  */
 
 // A text prop may be the text, or an object that carries it with its place.
@@ -58,6 +68,9 @@ export const isEmpty = (value) =>
 
 // What sending says when the answer cannot go.
 const MESSAGES = { required: 'Please fill this in.', invalid: 'This answer is not accepted.' };
+
+// The words the frame says itself.
+const LABELS = { back: 'Back' };
 
 // A pointer that hovers and is fine: a desk, not a touch screen.
 const atADesk = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -227,16 +240,39 @@ export default ({ children, ...props }) => {
     </div>
   );
 
-  const hasHead = !!title || !!description || busy || share !== undefined;
+  // The way back: given by whoever shows the screens in a row (a flow). The answer goes with
+  // it as it is now, so that what was typed is not lost by looking at the screen before.
+  const canGoBack = typeof props.actionBack === 'function';
+  const goBack = () => (asks ? props.actionBack(answer.value) : props.actionBack());
+  const labels = { ...LABELS, ...props.labels };
+
+  const backButton = (
+    <button type="button" className="asya-back" aria-label={labels.back} title={labels.back} onClick={goBack}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M19 12H5" />
+        <path d="M11 6l-6 6 6 6" />
+      </svg>
+    </button>
+  );
+
+  const hasHead = !!title || !!description || busy || share !== undefined || canGoBack;
   const hasBody = !!children || shownControls.length > 0;
 
   return (
     <section className="asya" style={frameStyle}>
-      <div className="asya-column" style={columnStyle} data-split={hasHead && !!children ? '' : undefined}>
+      <div className="asya-column" style={columnStyle} data-split={hasHead && !!children ? '' : undefined} data-arrived={props.arrived === 'back' ? 'back' : undefined}>
         {hasHead && (
           <div className="asya-head">
-            {/* How far: said first, above the question. */}
-            {share !== undefined && !busy && progressLine}
+            {/* The way back and how far: one line, said first, above the question. Without a
+                way back the line of how far stands alone, as it always did. */}
+            {canGoBack
+              ? (
+                <div className="asya-way">
+                  {backButton}
+                  {share !== undefined && !busy && progressLine}
+                </div>
+              )
+              : (share !== undefined && !busy && progressLine)}
 
             {title && (
               <h1 className="asya-title" style={{ alignSelf: titleAlignSelf }}>{title}</h1>

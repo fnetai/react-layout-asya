@@ -407,3 +407,57 @@ test('a frame inside a frame is content: no background, no padding, no height of
   assert.match(css, /\.asya \.asya \.asya-column\s*\{[^}]*padding:\s*0/);
   await screen.remove();
 });
+
+test('a way back: shown when one is given, beside how far, above the question; it takes the answer as it is', async () => {
+  const calls = [];
+  const screen = await draw(h(Layout, {
+    title: 'Where do you live?',
+    progress: 0.5,
+    answer: { value: 'Lon', required: true },
+    actionBack: (...given) => calls.push(given)
+  }, h('input', { id: 'field' })));
+
+  const back = q('.asya-head > .asya-way > button.asya-back');
+  assert.equal(back.getAttribute('aria-label'), 'Back');
+  assert.equal(back.textContent, '', 'an arrow, no words on the screen');
+  assert.ok(q('.asya-way > .asya-progress'), 'how far stands beside it');
+  assert.deepEqual(all('.asya-way, .asya-title').map(element => element.className), ['asya-way', 'asya-title']);
+
+  // Not sent, and not asked whether it may be sent: going back keeps what is there.
+  await click(back);
+  assert.deepEqual(calls, [['Lon']]);
+  assert.equal(q('.asya-message'), null);
+  await screen.remove();
+});
+
+test('without a way back a screen is as it was: how far stands alone in the head', async () => {
+  const screen = await draw(h(Layout, { title: 'T', progress: 0.5, controls: [{ title: 'Next' }] }));
+  assert.equal(q('.asya-way'), null);
+  assert.equal(q('.asya-back'), null);
+  assert.ok(q('.asya-head > .asya-progress'));
+  assert.equal(q('.asya-column').hasAttribute('data-arrived'), false);
+  await screen.remove();
+});
+
+test('a screen that only says something: back without an answer; other words; arrived from the screen after', async () => {
+  const calls = [];
+  const screen = await draw(h(Layout, {
+    title: 'A few words about the room',
+    controls: [{ title: 'Continue' }],
+    actionBack: (...given) => calls.push(given),
+    labels: { back: 'Geri' },
+    arrived: 'back'
+  }));
+
+  assert.equal(q('.asya-back').getAttribute('aria-label'), 'Geri');
+  assert.equal(q('.asya-way > .asya-progress'), null, 'no line of how far when none is given');
+  assert.equal(q('.asya-column').dataset.arrived, 'back');
+  assert.equal(document.activeElement.textContent, 'Continue', 'the next step keeps the keyboard');
+
+  await click(q('.asya-back'));
+  assert.deepEqual(calls, [[]]);
+
+  const css = [...document.querySelectorAll('style')].map(style => style.textContent).join('\n');
+  assert.match(css, /\.asya-column\[data-arrived="?back"?\]\s*\{[^}]*animation-name:\s*asya-arrive-back/);
+  await screen.remove();
+});

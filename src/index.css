@@ -322,6 +322,64 @@ textarea.asya-field {
   overflow: hidden;
 }
 
+/*
+ * The way back and how far, in one line above the question. The button is as large as a
+ * finger needs (44 points), and its arrow starts where the words start.
+ */
+.asya-way {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  display: flex;
+  align-items: center;
+  column-gap: 0.5rem;
+}
+
+.asya-way > .asya-progress {
+  flex: 1 1 auto;
+  inline-size: auto;
+}
+
+.asya-back {
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-start: -0.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent;
+  color: color-mix(in srgb, var(--asya-ink) 60%, transparent);
+
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.asya-back:hover {
+  background: var(--asya-quiet);
+  color: var(--asya-ink);
+}
+
+.asya-back:active {
+  transform: scale(0.94);
+}
+
+.asya-back:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--asya-accent) 50%, transparent);
+  outline-offset: 2px;
+}
+
+/* Where lines run from right to left, back points to the right. */
+[dir="rtl"] .asya-back > svg {
+  transform: scaleX(-1);
+}
+
 .asya-progress > span {
   display: block;
   block-size: 100%;
@@ -494,6 +552,16 @@ textarea.asya-field {
 
   @keyframes asya-arrive {
     from { opacity: 0; transform: translateY(0.75rem); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* A screen the person came back to arrives from where it went: from above. */
+  .asya-column[data-arrived="back"] {
+    animation-name: asya-arrive-back;
+  }
+
+  @keyframes asya-arrive-back {
+    from { opacity: 0; transform: translateY(-0.75rem); }
     to { opacity: 1; transform: none; }
   }
 }
