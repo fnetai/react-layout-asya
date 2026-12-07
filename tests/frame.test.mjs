@@ -248,9 +248,16 @@ test('where Enter means a new line, it is Enter with Ctrl or Cmd that sends', as
   assert.deepEqual(answers, ['line one']);
   await screen.remove();
 
-  const said = await draw(h(Question, { title: 'T', answer: { multiline: true } }));
-  assert.equal(q('.asya-hint').textContent, 'Ctrl + Enter ↵');
-  await said.remove();
+  // The hint names the key of the machine: Cmd on a Mac, Ctrl elsewhere.
+  const machine = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  for (const [platform, hint] of [['Win32', 'Ctrl + Enter ↵'], ['MacIntel', '⌘ Enter ↵'], ['iPhone', '⌘ Enter ↵'], ['', 'Ctrl + Enter ↵']]) {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { platform } });
+    const said = await draw(h(Question, { title: 'T', answer: { multiline: true } }));
+    assert.equal(q('.asya-hint').textContent, hint, platform);
+    await said.remove();
+  }
+  if (machine) Object.defineProperty(globalThis, 'navigator', machine);
+  else delete globalThis.navigator;
 });
 
 test('a required answer cannot be sent empty; the message goes when the answer changes', async () => {
@@ -602,5 +609,71 @@ test('how far moves from what the screen before said, in the same place, to its 
 
   await act(async () => { root.unmount(); place.remove(); });
   window.matchMedia = hadMedia;
+});
+
+// ── One arrow ───────────────────────────────────────────────────────────────────────────────
+
+test('the arrow is marked as the way back of the screen', async () => {
+  const screen = await draw(h(Layout, { title: 'T', actionBack: () => {} }));
+  assert.equal(q('.asya-back').hasAttribute('data-fnet-back'), true);
+  await screen.remove();
+});
+
+test('a frame inside a frame gives its way back to the one around it: one arrow, which leads the inner way first', async () => {
+  const went = [];
+  const Inner = () => {
+    const [at, setAt] = React.useState(1);
+    // A new frame for each question, as a piece of flow shows them.
+    return h(Layout, {
+      key: at,
+      title: `Question ${at}`,
+      answer: { value: `typed ${at}` },
+      actionAnswer: () => setAt(at + 1),
+      actionBack: at > 1 ? (value) => { went.push(['inner', value]); setAt(at - 1); } : undefined
+    }, h('input', { id: 'field' }));
+  };
+  const screen = await draw(h(Layout, { title: 'A group', actionBack: () => went.push(['outer']) }, h(Inner)));
+
+  // The first question inside has no way back: the arrow is the group's own.
+  assert.equal(all('.asya-back').length, 1);
+  assert.equal(q('.asya-back').closest('.asya-head').querySelector('.asya-title').textContent, 'A group');
+  await click(q('.asya-back'));
+  assert.deepEqual(went, [['outer']]);
+
+  // The second question has one. Still one arrow, in the head of the group, and it leads
+  // back inside first, with the answer as it is.
+  await click(all('.asya-button')[0]);
+  assert.equal(q('.asya .asya .asya-title').textContent, 'Question 2');
+  assert.equal(all('.asya-back').length, 1, 'the frame inside shows no arrow of its own');
+  assert.equal(q('.asya-back').closest('.asya-head').querySelector('.asya-title').textContent, 'A group');
+  await click(q('.asya-back'));
+  assert.deepEqual(went.at(-1), ['inner', 'typed 2']);
+  assert.equal(q('.asya .asya .asya-title').textContent, 'Question 1');
+
+  // Back at the first question the arrow is the group's again.
+  await click(q('.asya-back'));
+  assert.deepEqual(went.at(-1), ['outer']);
+  await screen.remove();
+});
+
+test('a frame around without a way back of its own shows the arrow of the one inside', async () => {
+  const went = [];
+  const screen = await draw(h(Layout, { title: 'A group' }, h(Layout, { title: 'Inside', actionBack: () => went.push('inner') })));
+  assert.equal(all('.asya-back').length, 1);
+  assert.equal(q('.asya-back').closest('.asya-head').querySelector('.asya-title').textContent, 'A group');
+  await click(q('.asya-back'));
+  assert.deepEqual(went, ['inner']);
+  await screen.remove();
+});
+
+test('several frames inside one (pieces of flow side by side) keep their own arrows', async () => {
+  const went = [];
+  const screen = await draw(h(Layout, { title: 'Two panes', actionBack: () => went.push('outer') },
+    h(Layout, { title: 'Left', actionBack: () => went.push('left') }),
+    h(Layout, { title: 'Right', actionBack: () => went.push('right') })));
+  assert.equal(all('.asya-back').length, 3);
+  for (const arrow of all('.asya-back')) await click(arrow);
+  assert.deepEqual(went, ['outer', 'left', 'right']);
+  await screen.remove();
 });
 
