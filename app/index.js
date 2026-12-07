@@ -10,6 +10,8 @@ import Layout from "../src";
 //   busy      something is going on
 //   steps     how far, as a number, changed by the buttons through the form object
 //   lines     a field with lines: Enter is a new line, Ctrl or Cmd with Enter sends
+//   way       three questions in a row with a way back and how far: the answers come back,
+//             and a screen the person came back to arrives from above
 
 const shows = {
   welcome: () => (
@@ -88,6 +90,31 @@ const shows = {
   busy: () => (
     <Layout title="Sending your answers" description="This takes a moment." progress={true} />
   ),
+
+  way: () => {
+    const questions = ["What should we call you?", "Where do you live?", "What do you do?"];
+    const [at, setAt] = React.useState(0);
+    const [arrived, setArrived] = React.useState(undefined);
+    const [answers, setAnswers] = React.useState(["", "", ""]);
+    const keep = (value) => setAnswers(now => now.map((old, index) => (index === at ? (value ?? "") : old)));
+    const Question = () => {
+      const [value, setValue] = React.useState(answers[at]);
+      return (
+        <Layout
+          title={questions[at]}
+          progress={at / questions.length}
+          arrived={arrived}
+          answer={{ value, required: true }}
+          actionAnswer={(sent) => { keep(sent); setArrived(undefined); setAt(Math.min(questions.length - 1, at + 1)); }}
+          actionBack={at > 0 ? (now) => { keep(now); setArrived("back"); setAt(at - 1); } : undefined}
+        >
+          <input className="asya-field" aria-label={questions[at]} value={value} onChange={(event) => setValue(event.target.value)} />
+        </Layout>
+      );
+    };
+    // A new screen for each question, as a flow shows them.
+    return <Question key={`${at}:${arrived}`} />;
+  },
 
   steps: () => {
     const form = React.useMemo(() => ({}), []);

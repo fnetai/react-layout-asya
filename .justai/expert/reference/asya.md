@@ -13,8 +13,8 @@ summary: |
   The reference for `@fnet/react-layout-asya`, the frame of one screen of a Flownet form: a
   title, a few words, the content and the buttons, at a size a person can read on a phone held
   either way, a tablet and a desk. It covers what the frame is for and its three rules, the
-  parts of a screen, every prop, the buttons, progress, the form object a flow changes a
-  shown screen with, the custom properties that set the look, the measured sizes at six
+  parts of a screen, every prop, the buttons, progress, the way back to the screen before,
+  the form object a flow changes a shown screen with, the custom properties that set the look, the measured sizes at six
   screens, what changed from 0.1, the limits and how to look at it.
 
 queries:
@@ -27,6 +27,9 @@ queries:
   - "How do I change the colours of a Flownet form?"
   - "How do I make a form dark?"
   - "How do I show how far the user is in a form?"
+  - "How does a form screen show a way back to the question before?"
+  - "What is actionBack of the Asya frame?"
+  - "Why does a screen arrive from above when I go back?"
   - "How does a flow change the title of a form that is already on the screen?"
   - "Which button of a form is the primary one?"
   - "Does the Asya layout need Material UI?"
@@ -76,7 +79,7 @@ queries:
 
 # `@fnet/react-layout-asya`
 
-The reference for `@fnet/react-layout-asya` 0.2.5, built with the Flownet CLI after 1.28.0 and
+The reference for `@fnet/react-layout-asya` 0.2.6, built with the Flownet CLI after 1.28.0 and
 run with React 18.3. The statements about what is drawn are tests in `tests/frame.test.mjs`; the
 sizes were measured in Chrome at six screen sizes.
 
@@ -123,6 +126,8 @@ and the form adds its content. `@fnet/form-dialog` is the frame with no content.
 ┌ .asya ───────────────────────────────┐   the frame: fills its parent, scrolls if it must
 │ ┌ .asya-column ────────────────────┐ │   one column, at most 40rem of text wide, centred
 │ │ .asya-head                       │ │
+│ │   .asya-way (the way back,       │ │
+│ │     beside how far)              │ │
 │ │   progress (a number: how far)   │ │
 │ │   h1.asya-title                  │ │
 │ │   p.asya-description             │ │
@@ -147,6 +152,9 @@ Only what there is gets drawn: a screen with a title and nothing else has no bod
 | `actionClick` | what a button without an action of its own does. A flow passes the function that says "this step is done" |
 | `answer` | on a screen that asks: what the answer is and when it may be sent (see "A screen that asks") |
 | `actionAnswer` | what sending the answer does. A flow passes the function that says "this step is done, and this is its answer" |
+| `actionBack` | what going back does. When it is given, the frame shows the way back (see "A way back") |
+| `arrived` | `back`: the person came back to this screen, and it arrives from above |
+| `labels` | `{ back }`: the words the frame says itself, for another language |
 | `form` | an object the frame writes its setters to (see "The form object") |
 | `layout` | where the parts sit: `{ container: { justifyContent, alignItems, rowGap, color, backgroundColor, overflow }, content: { alignSelf, flexGrow, overflow } }` |
 | `children` | the content |
@@ -245,6 +253,34 @@ What the frame does with it:
 - `progress: true` draws a moving line **under the description**: something is going on.
 
 The line has the role `progressbar`, with `aria-valuenow` when there is a number.
+
+## A way back
+
+Screens that follow one another can have a way back. The frame does not know what came
+before; whoever shows the screens in a row does, and gives the frame `actionBack`. A flow
+does that for its form steps when it says `features: back: true` (the Flownet CLI after
+1.28.0; see the forms reference of the CLI).
+
+- **With `actionBack`** the frame draws an arrow above the question, at the left, where the
+  words start. How far (`progress`, a number) stands beside it in the same line
+  (`.asya-way`). Without `actionBack` there is no such line, and the screen is what it was.
+- **The arrow is a button** 44 points wide and high, named `Back` for a screen reader
+  (`labels.back` gives other words). It comes first in the order of Tab; at a desk the
+  keyboard still starts in the field, or on the next step of a screen that only says
+  something.
+- **Going back takes the answer with it.** On a screen that asks, `actionBack` is called
+  with the answer as it is now, also when it may not be sent yet (empty and required, or
+  not accepted): going back is not sending, and what the person typed is for whoever leads
+  back to keep. On a screen that only says something it is called with nothing.
+- **A screen the person came back to arrives from above** (`arrived: 'back'`), as if the
+  one before had been waiting there; every other screen arrives from below, as always.
+  Neither moves for a reader who asked for less motion.
+- Where lines run from right to left (`dir="rtl"` around the frame), the arrow points to
+  the right. Read from the style sheet; not looked at.
+
+Looked at in Chrome at 390×844, 320×568 and 1280×800 with `?show=way`: three questions,
+back from the second with a word typed and not sent, and forward again with the word still
+there.
 
 ## The form object
 
@@ -426,4 +462,4 @@ until it asks for `^0.2`. The props are the same; what a form has to look at whe
 | Command | Does |
 | --- | --- |
 | `fnode build`, then `frun test` | `tests/frame.test.mjs` on the built package: screens drawn into a DOM, questions typed into and sent |
-| `frun look` | builds the demo page (`app/index.js`) and serves it. `/sizes.html` shows it at six screen sizes at once; `?show=welcome`, `question`, `choice`, `lines`, `long`, `busy`, `steps` picks the screen |
+| `frun look` | builds the demo page (`app/index.js`) and serves it. `/sizes.html` shows it at six screen sizes at once; `?show=welcome`, `question`, `choice`, `lines`, `long`, `busy`, `steps`, `way` picks the screen |
