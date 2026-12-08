@@ -4,6 +4,7 @@ ai::name: "@fnet/react-layout-asya"
 s::repo.url: https://github.com/fnetai/react-layout-asya.git
 
 features:
+  s::runtime.type: bun
   cli: false
   css: true
   app: false
