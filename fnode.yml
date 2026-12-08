@@ -9,7 +9,14 @@ features:
   css: true
   app: false
 
-  t::dev::app: true   
+  t::dev::app: true
+
+  # The demo page that shows the frame at six sizes goes with the dev page
+  t::dev::copy:
+    options:
+      targets:
+        - src: ../app/sizes.html
+          dest: dist/app/esm
 
   # app:
   #   extend: false
@@ -42,7 +49,6 @@ commands:
     usage: frun look
     steps:
       - fnode build --ftag dev
-      - fnode node -e "require('node:fs').copyFileSync('../app/sizes.html', 'dist/app/esm/sizes.html')"
       - fnode app
 
   deploy:
