@@ -581,34 +581,71 @@ test('how far moves from what the screen before said, in the same place, to its 
   document.body.appendChild(place);
   const { createRoot } = await import('./env.mjs');
   const root = createRoot(place);
-  const frames = () => new Promise(done => setTimeout(done, 30));
   // A reader who did not ask for less motion (without an answer to that, nothing moves).
   const hadMedia = window.matchMedia;
+  const hadRaf = globalThis.requestAnimationFrame;
+  const hadCancelRaf = globalThis.cancelAnimationFrame;
+  const rafQueue = new Map();
+  let nextRaf = 1;
+  globalThis.requestAnimationFrame = (cb) => {
+    const id = nextRaf++;
+    rafQueue.set(id, cb);
+    return id;
+  };
+  globalThis.cancelAnimationFrame = (id) => {
+    rafQueue.delete(id);
+  };
+  const flushFrames = async () => {
+    // Wait until queued animation frames finish (double-rAF moves from `came` to own value).
+    while (rafQueue.size > 0) {
+      const batch = [...rafQueue.values()];
+      rafQueue.clear();
+      await act(async () => {
+        for (const cb of batch) cb(0);
+      });
+    }
+  };
+  const waitFor = async (predicate, message, timeoutMs = 1000) => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      if (predicate()) return;
+      await flushFrames();
+      await act(async () => { await new Promise(done => setTimeout(done, 5)); });
+    }
+    assert.ok(predicate(), message);
+  };
   window.matchMedia = () => ({ matches: false });
 
-  // A screen, and then another in its place, as a flow shows them.
-  await act(async () => root.render(h(Layout, { key: 1, title: 'One', progress: { step: 1, of: 4, kind: 'steps' } })));
-  assert.equal(all('.asya-progress > i[data-on]').length, 1);
+  try {
+    // A screen, and then another in its place, as a flow shows them.
+    await act(async () => root.render(h(Layout, { key: 1, title: 'One', progress: { step: 1, of: 4, kind: 'steps' } })));
+    assert.equal(all('.asya-progress > i[data-on]').length, 1);
 
-  await act(async () => root.render(h(Layout, { key: 2, title: 'Two', progress: { step: 3, of: 4, kind: 'steps' } })));
-  assert.equal(q('.asya-progress').getAttribute('aria-valuetext'), 'Step 3 of 4', 'what is read out is where the person is');
-  assert.equal(all('.asya-progress > i[data-on]').length, 1, 'it starts from what the screen before said');
+    await act(async () => root.render(h(Layout, { key: 2, title: 'Two', progress: { step: 3, of: 4, kind: 'steps' } })));
+    assert.equal(q('.asya-progress').getAttribute('aria-valuetext'), 'Step 3 of 4', 'what is read out is where the person is');
+    assert.equal(all('.asya-progress > i[data-on]').length, 1, 'it starts from what the screen before said');
 
-  await act(async () => { await frames(); });
-  const pieces = all('.asya-progress > i');
-  assert.equal(pieces.filter(piece => piece.hasAttribute('data-on')).length, 3, 'and moves to its own');
-  assert.deepEqual(pieces.map(piece => piece.style.getPropertyValue('--asya-order')), ['', '', '1', '2'], 'the pieces that change follow one another');
+    await flushFrames();
+    await waitFor(() => all('.asya-progress > i[data-on]').length === 3, 'and moves to its own');
+    const pieces = all('.asya-progress > i');
+    assert.equal(pieces.filter(piece => piece.hasAttribute('data-on')).length, 3, 'and moves to its own');
+    assert.deepEqual(pieces.map(piece => piece.style.getPropertyValue('--asya-order')), ['', '', '1', '2'], 'the pieces that change follow one another');
 
-  // count: the number of before is kept beside the new one, to roll away.
-  await act(async () => root.render(h(Layout, { key: 3, title: 'Three', progress: { step: 2, of: 4, kind: 'count' } })));
-  assert.equal(q('.asya-count > b').hasAttribute('data-rolls'), false, 'another kind does not start from the one before');
-  await act(async () => root.render(h(Layout, { key: 4, title: 'Four', progress: { step: 1, of: 4, kind: 'count' } })));
-  assert.equal(q('.asya-count > b').dataset.rolls, 'down');
-  assert.equal(q('.asya-count > b').dataset.was, '2');
-  assert.equal(q('.asya-count').textContent, '1 / 4', 'the number of before is no text on the screen');
-
-  await act(async () => { root.unmount(); place.remove(); });
-  window.matchMedia = hadMedia;
+    // count: the number of before is kept beside the new one, to roll away.
+    await act(async () => root.render(h(Layout, { key: 3, title: 'Three', progress: { step: 2, of: 4, kind: 'count' } })));
+    assert.equal(q('.asya-count > b').hasAttribute('data-rolls'), false, 'another kind does not start from the one before');
+    await act(async () => root.render(h(Layout, { key: 4, title: 'Four', progress: { step: 1, of: 4, kind: 'count' } })));
+    assert.equal(q('.asya-count > b').dataset.rolls, 'down');
+    assert.equal(q('.asya-count > b').dataset.was, '2');
+    assert.equal(q('.asya-count').textContent, '1 / 4', 'the number of before is no text on the screen');
+  } finally {
+    await act(async () => { root.unmount(); place.remove(); });
+    window.matchMedia = hadMedia;
+    if (hadRaf === undefined) delete globalThis.requestAnimationFrame;
+    else globalThis.requestAnimationFrame = hadRaf;
+    if (hadCancelRaf === undefined) delete globalThis.cancelAnimationFrame;
+    else globalThis.cancelAnimationFrame = hadCancelRaf;
+  }
 });
 
 // ── One arrow ───────────────────────────────────────────────────────────────────────────────
@@ -675,5 +712,99 @@ test('several frames inside one (pieces of flow side by side) keep their own arr
   for (const arrow of all('.asya-back')) await click(arrow);
   assert.deepEqual(went, ['outer', 'left', 'right']);
   await screen.remove();
+});
+
+test('three frames inside one another: one arrow at the top, leading the innermost way first, then middle, then outer', async () => {
+  const went = [];
+  const Scene = ({ hasMiddle = true, hasInner = true, innerBack = true }) => h(
+    Layout,
+    { title: 'Outer', actionBack: () => went.push('outer') },
+    h(
+      Layout,
+      { title: 'Visit', actionBack: hasMiddle ? () => went.push('middle') : undefined },
+      hasInner
+        ? h(Layout, { title: 'Deep', actionBack: innerBack ? () => went.push('inner') : undefined })
+        : null
+    )
+  );
+
+  // All three frames have actionBack: only ONE arrow, at Outer, and it leads to Deep first.
+  const screen = await draw(h(Scene));
+  try {
+    assert.equal(all('.asya-back').length, 1, 'neither Visit nor Deep shows an arrow of its own');
+    assert.equal(q('.asya-back').closest('.asya-head').querySelector('.asya-title').textContent, 'Outer');
+    await click(q('.asya-back'));
+    assert.deepEqual(went, ['inner']);
+  } finally {
+    await screen.remove();
+  }
+
+  const screenDyn = await draw(h(() => {
+    const [stage, setStage] = React.useState('deep2');
+    return h(
+      Layout,
+      { title: 'Outer', actionBack: () => went.push('outer') },
+      h(
+        Layout,
+        { title: 'Visit', actionBack: stage === 'only-outer' ? undefined : () => went.push('middle') },
+        stage === 'deep2' || stage === 'deep1'
+          ? h(Layout, {
+              title: stage === 'deep2' ? 'Deep two?' : 'Deep one?',
+              actionBack: stage === 'deep2' ? () => { went.push('deep-back'); setStage('deep1'); } : undefined,
+            })
+          : null
+      ),
+      h('button', { id: 'leave-middle', onClick: () => setStage('only-outer') }),
+      h('button', { id: 'reenter-deep', onClick: () => setStage('deep2') })
+    );
+  }));
+  try {
+    // Stage: deep2 — Outer, Visit, Deep two? all have actionBack
+    assert.equal(all('.asya-back').length, 1, 'deep2: single arrow at Outer');
+    assert.equal(q('.asya-back').closest('.asya-head').querySelector('.asya-title').textContent, 'Outer');
+    await click(q('.asya-back'));
+    assert.deepEqual(went.at(-1), 'deep-back', 'clicking top arrow at Deep two? goes to Deep one?, not out of Visit');
+
+    // Stage: deep1 — Deep one? has no actionBack; arrow now leads to Visit
+    assert.equal(all('.asya-back').length, 1, 'deep1: single arrow at Outer');
+    await click(q('.asya-back'));
+    assert.deepEqual(went.at(-1), 'middle');
+
+    // Stage: only-outer — Visit loses actionBack; arrow leads to Outer
+    await click(q('#leave-middle'));
+    assert.equal(all('.asya-back').length, 1, 'only-outer: single arrow at Outer');
+    await click(q('.asya-back'));
+    assert.deepEqual(went.at(-1), 'outer');
+
+    // Re-enter Deep two? when Visit has no actionBack — Deep two?'s way still reaches Outer!
+    await click(q('#reenter-deep'));
+    assert.equal(all('.asya-back').length, 1, 'reentered deep2: single arrow at Outer');
+    assert.equal(q('.asya-back').closest('.asya-head').querySelector('.asya-title').textContent, 'Outer');
+    await click(q('.asya-back'));
+    assert.deepEqual(went.at(-1), 'deep-back');
+  } finally {
+    await screenDyn.remove();
+  }
+});
+
+test('three frames where Outer has no actionBack, Visit has none, and Deep has one: arrow appears on Outer only', async () => {
+  const went = [];
+  const screen = await draw(h(
+    Layout,
+    { title: 'Top' },
+    h(
+      Layout,
+      { title: 'Middle' },
+      h(Layout, { title: 'Leaf', actionBack: () => went.push('leaf') })
+    )
+  ));
+  try {
+    assert.equal(all('.asya-back').length, 1);
+    assert.equal(q('.asya-back').closest('.asya-head').querySelector('.asya-title').textContent, 'Top');
+    await click(q('.asya-back'));
+    assert.deepEqual(went, ['leaf']);
+  } finally {
+    await screen.remove();
+  }
 });
 

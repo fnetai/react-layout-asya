@@ -298,35 +298,6 @@ export default ({ children, ...props }) => {
   const canGoBack = typeof props.actionBack === 'function';
   const goBack = () => (asks ? props.actionBack(answer.value) : props.actionBack());
 
-  // ONE ARROW. A frame inside a frame gives its way back to the one around it, when that
-  // one takes it; then it shows no arrow itself. The way is given as it is at the moment it
-  // is gone: with the answer as it is then.
-  const ownWay = React.useRef(goBack);
-  ownWay.current = goBack;
-  const [given, setGiven] = React.useState(false);
-  React.useLayoutEffect(() => {
-    const element = frame.current;
-    if (!canGoBack || !element?.parentElement?.closest?.('.asya')) return undefined;
-
-    // The event is made by the page the element is in. Whatever goes wrong with it, the
-    // frame keeps its own arrow.
-    const tell = (back) => {
-      const detail = { back, taken: false };
-      try {
-        const Told = element.ownerDocument.defaultView.CustomEvent;
-        element.dispatchEvent(new Told(WAY, { bubbles: true, detail }));
-      } catch { return false; }
-      return detail.taken;
-    };
-    const give = () => setGiven(tell(() => ownWay.current()));
-    give();
-    element.addEventListener(ASK, give);
-    return () => {
-      element.removeEventListener(ASK, give);
-      tell(null);
-    };
-  }, [canGoBack]);
-
   // The frame around: it takes the way back of the one frame that is inside it. With
   // several inside (pieces of flow side by side) each keeps its own arrow.
   const [innerWay, setInnerWay] = React.useState(null);
@@ -357,8 +328,42 @@ export default ({ children, ...props }) => {
     return () => element.removeEventListener(WAY, hear);
   }, []);
 
-  const showsBack = (canGoBack && !given) || innerWay !== null;
+  // ONE ARROW. A frame inside a frame gives the way it would lead itself (the inner way
+  // first, then its own) to the one around it, when that one takes it; then it shows no
+  // arrow itself. The way is given as it is at the moment it is gone: with the answer as it
+  // is then, or through the innermost frame that has one.
+  const hasWay = canGoBack || innerWay !== null;
   const leadBack = () => (innerWay ? innerWay.back() : goBack());
+  const ownWay = React.useRef(leadBack);
+  ownWay.current = leadBack;
+  const [given, setGiven] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const element = frame.current;
+    if (!hasWay || !element?.parentElement?.closest?.('.asya')) {
+      setGiven(false);
+      return undefined;
+    }
+
+    // The event is made by the page the element is in. Whatever goes wrong with it, the
+    // frame keeps its own arrow.
+    const tell = (back) => {
+      const detail = { back, taken: false };
+      try {
+        const Told = element.ownerDocument.defaultView.CustomEvent;
+        element.dispatchEvent(new Told(WAY, { bubbles: true, detail }));
+      } catch { return false; }
+      return detail.taken;
+    };
+    const give = () => setGiven(tell(() => ownWay.current()));
+    give();
+    element.addEventListener(ASK, give);
+    return () => {
+      element.removeEventListener(ASK, give);
+      tell(null);
+    };
+  }, [hasWay]);
+
+  const showsBack = hasWay && !given;
   const labels = { ...LABELS, ...props.labels };
 
   const progressLine = far && (
