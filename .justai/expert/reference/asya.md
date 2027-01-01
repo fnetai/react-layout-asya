@@ -362,12 +362,17 @@ one, and out of the group from its first question. (From 0.2.8; before, each fra
 its own arrow, the one of the group above its heading and the one of the question above
 the question.)
 
-- **How**: a frame that is inside another and has `actionBack` tells the frame around (an
-  event, `asya-way`, on its element, which goes up the page, also out of a flow that is
-  mounted). The frame around takes it, and the frame inside then draws no arrow. The way
-  is taken as it is at the moment the arrow is pressed: with the answer as it is then.
-- **A frame around without a way back of its own** (a group that is the first screen)
-  shows the arrow as soon as a question inside has one.
+- **How**: a frame that is inside another and has a way back (its own `actionBack`, or one
+  it took from a frame inside it) tells the frame around (an event, `asya-way`, on its
+  element, which goes up the page, also out of a flow that is mounted). The frame around
+  takes it, and the frame inside then draws no arrow. The way given up is the one the
+  frame would lead itself: the inner way first, then its own, with the answer as it is
+  when the arrow is pressed. So with a group inside a group (three or more frames), the
+  one arrow at the top still leads the nearest way at any depth, and shows no arrow on any
+  frame inside.
+- **A frame around without a way back of its own** (a group that is the first screen, or a
+  middle group without `actionBack`) shows the arrow as soon as a question inside has one,
+  or hands it further up when another frame surrounds it.
 - **Several frames inside one** (pieces of flow side by side) keep their own arrows: the
   frame around cannot say which one its arrow would mean.
 
